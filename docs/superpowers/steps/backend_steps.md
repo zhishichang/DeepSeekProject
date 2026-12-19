@@ -273,7 +273,7 @@ async def test_models_roundtrip_and_cascade(db_session):
 目标：`POST /api/session` 校验 Key → 加密入库 → 下发 HttpOnly cookie；`GET/DELETE /api/session` 可用；错误码 400/502 正确。
 
 ### B4-1 写失败测试 `test_session.py`
-- [ ] 创建 `backend/tests/test_session.py`（`HINT`：用 `from app.security import hash_key`、stdlib `sqlite3` 查库、`import pytest`）：
+- [x] 创建 `backend/tests/test_session.py`（`HINT`：用 `from app.security import hash_key`、stdlib `sqlite3` 查库、`import pytest`）：
 
 ```python
 import sqlite3, pytest
@@ -337,7 +337,7 @@ def test_expired_cookie_is_unauthenticated(client, fake_deepseek, db_path):
 （`test_same_key_two_browsers_share_user` 如遇 sqlite 写锁，可将两个 app 共享同一 engine 或串行登录；目标是断言 users=1、browser_sessions=2。）
 
 ### B4-2 更新 `conftest.py`：`fake_deepseek`
-- [ ] 在 `backend/tests/conftest.py` 添加：
+- [x] 在 `backend/tests/conftest.py` 添加：
 
 ```python
 from types import SimpleNamespace
@@ -358,10 +358,10 @@ def fake_deepseek(monkeypatch):
     return fake
 ```
 
-- [ ] **完成标准**：conftest 语法正确，`uv run pytest -q` 收集不报错（除新测试外旧测试仍绿）。
+- [x] **完成标准**：conftest 语法正确，`uv run pytest -q` 收集不报错（除新测试外旧测试仍绿）。
 
 ### B4-3 确认失败
-- [ ] `uv run pytest tests/test_session.py -q`。**完成标准**：失败（`app.routers.session` 不存在，或路由 404）。
+- [x] `uv run pytest tests/test_session.py -q`。**完成标准**：失败（`app.routers.session` 不存在，或路由 404）。
 
 ### B4-4 实现 `deepseek.fetch_balance`
 - [ ] 创建 `backend/app/deepseek.py`：
