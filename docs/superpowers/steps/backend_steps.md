@@ -89,10 +89,10 @@ def test_health(client):
 - [x] **完成标准**：文件已保存。
 
 ### B1-6 实现 `app/main.py`
-- [ ] 创建 `backend/app/main.py`：
+- [x] 创建 `backend/app/main.py`：
   - `def create_app(settings: Settings | None = None) -> FastAPI`：`settings = settings or Settings()`；`lifespan`（`@asynccontextmanager`）中 `engine = create_async_engine(settings.database_url, ...)`（mysql 时 `pool_pre_ping=True, pool_recycle=3600`）、`sessionmaker = async_sessionmaker(engine, expire_on_commit=False)`；`app.state.settings = settings`、`app.state.engine = engine`、`app.state.sessionmaker = sessionmaker`；yield 后 `await engine.dispose()`；`app = FastAPI(lifespan=lifespan)`；
   - `@app.get("/api/health")` → `{"status": "ok"}`。
-- [ ] 运行：`uv run pytest -q`。**完成标准**：1 passed。
+- [x] 运行：`uv run pytest -q`。**完成标准**：1 passed。
 
 ### B1-7 创建 docker-compose、.gitignore、.env.example、README
 - [ ] `docker-compose.yml`（仓库根）：
