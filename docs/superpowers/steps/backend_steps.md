@@ -228,7 +228,7 @@ async def test_models_roundtrip_and_cascade(db_session):
 - [x] `uv run pytest tests/test_models.py -q` → `app.db` 不存在。
 
 ### B3-3 实现 `app/db.py`
-- [ ] 创建 `backend/app/db.py`：
+- [x] 创建 `backend/app/db.py`：
   - `utcnow() -> datetime`：`datetime.now(timezone.utc).replace(tzinfo=None)`；
   - `make_engine(url: str) -> AsyncEngine`：mysql 用 `pool_pre_ping=True, pool_recycle=3600`；sqlite 直接 `create_async_engine(url)`；
   - `make_sessionmaker(engine) -> async_sessionmaker[AsyncSession]`：`expire_on_commit=False`；
