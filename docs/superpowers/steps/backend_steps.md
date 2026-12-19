@@ -369,7 +369,7 @@ def fake_deepseek(monkeypatch):
   - `async def fetch_balance(api_key: str, base_url: str) -> tuple[int, list[BalanceInfo] | None]`：`async with httpx.AsyncClient(timeout=20) as c:` `resp = await c.get(f"{base_url}/user/balance", headers={"Authorization": f"Bearer {api_key}"})`；`resp.status_code != 200` → `return resp.status_code, None`；否则取 `resp.json().get("balance_infos") or []` 映射为 `[{"currency": b.get("currency","CNY"), "total_balance": b.get("total_balance","0.00")} for b in infos]` 返回 `(200, list)`；`except httpx.HTTPError: return 0, None`。
 
 ### B4-5 实现 `app/schemas.py`
-- [ ] 创建 `backend/app/schemas.py`：
+- [x] 创建 `backend/app/schemas.py`：
   - `SessionStartIn(BaseModel)`: `api_key: str`；
   - `BalanceOut(BaseModel)`: `currency: str`、`total_balance: str`；
   - `SessionOut(BaseModel)`: `authenticated: bool`、`balance: list[BalanceOut] | None`；
