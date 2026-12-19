@@ -75,10 +75,10 @@ def test_health(client):
 - [x] **完成标准**：两个文件已保存。
 
 ### B1-4 确认失败
-- [ ] 运行：`uv run pytest -q`。**完成标准**：失败，原因是 `app.config` 或 `app.main` 不存在。
+- [x] 运行：`uv run pytest -q`。**完成标准**：失败，原因是 `app.config` 或 `app.main` 不存在。
 
 ### B1-5 实现 `app/config.py`
-- [ ] 创建 `backend/app/config.py`：`class Settings(BaseSettings)`，`model_config = SettingsConfigDict(env_file=".env", extra="ignore")`，字段与默认值：
+- [x] 创建 `backend/app/config.py`：`class Settings(BaseSettings)`，`model_config = SettingsConfigDict(env_file=".env", extra="ignore")`，字段与默认值：
   - `database_url: str = "mysql+aiomysql://root:root@127.0.0.1:3307/deepseek_chat"`
   - `app_master_key: str = ""`
   - `deepseek_base_url: str = "https://api.deepseek.com"`
@@ -86,7 +86,7 @@ def test_health(client):
   - `session_ttl_days: int = 30`
   - `max_conversations: int = 200`
   - `user_message_limit: int = 32768`
-- [ ] **完成标准**：文件已保存。
+- [x] **完成标准**：文件已保存。
 
 ### B1-6 实现 `app/main.py`
 - [ ] 创建 `backend/app/main.py`：
