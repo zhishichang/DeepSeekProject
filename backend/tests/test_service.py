@@ -1,45 +1,71 @@
 import json
-import sqlite3
 
 import pytest
 
 from app.deepseek import UpstreamStatusError
-from tests.conftest import parse_sse
-from tests.test_messages import chunk, exec_sql, login, new_conv, ok_stream, post_msg, rows
+from app.models import User
 from app.security import hash_key
+from tests.conftest import parse_sse
+from tests.test_messages import chunk, login, ok_stream, post_msg, rows
 
 
 async def _prepare(app_settings, key, cid, **payload):
+    """Call prepare_generation with a detached User object (TestClient runs in another loop)."""
     from app.chat.service import prepare_generation
     from app.db import make_engine, make_sessionmaker
-    from app.models import User
     from app.schemas import SendMessageIn
 
     engine = make_engine(app_settings.database_url)
     sm = make_sessionmaker(engine)
+    try:
+        async with sm() as db:
+            user = await db.get(User, hash_key(key))
+            user_copy = User(id=user.id, api_key_encrypted=user.api_key_encrypted)
+            return await prepare_generation(db, user_copy, app_settings, cid, SendMessageIn(**payload))
+    finally:
+        await engine.dispose()
+
+
+async def _seed(app_settings, key="sk-good-123456", cid="e" * 36, extra_cids=()):
+    from app.db import Base, make_engine, make_sessionmaker, utcnow
+    from app.models import Conversation
+    from app.security import encrypt_key
+
+    engine = make_engine(app_settings.database_url)
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    sm = make_sessionmaker(engine)
     async with sm() as db:
-        user = await db.get(User, hash_key(key))
-        prepared = await prepare_generation(db, user, app_settings, cid, SendMessageIn(**payload))
+        uid = hash_key(key)
+        if await db.get(User, uid) is None:
+            db.add(User(id=uid, api_key_encrypted=encrypt_key(key, app_settings.master_key_bytes()), created_at=utcnow(), last_seen_at=utcnow()))
+            await db.flush()
+        for c in (cid, *extra_cids):
+            if await db.get(Conversation, c) is None:
+                db.add(Conversation(id=c, user_id=uid, title="新对话", created_at=utcnow(), updated_at=utcnow()))
+        await db.commit()
     await engine.dispose()
-    return prepared
 
 
-async def test_concurrency_409(client, fake_deepseek, app_settings):
+async def test_concurrency_409(app_settings):
     from app.chat.service import ServiceError, release_lock
 
-    login(client)
-    cid1 = new_conv(client)
-    cid2 = new_conv(client)
+    cid1, cid2 = "c" * 36, "d" * 36
+    await _seed(app_settings, cid=cid1, extra_cids=(cid2,))
     uid = hash_key("sk-good-123456")
+
     first = await _prepare(app_settings, "sk-good-123456", cid1, content="one")
     assert first.user_id == uid
+
     with pytest.raises(ServiceError) as e1:
         await _prepare(app_settings, "sk-good-123456", cid1, content="two")
     assert e1.value.status == 409 and e1.value.detail == "generation_in_progress"
     assert e1.value.extra == {"conversation_id": cid1}
+
     with pytest.raises(ServiceError) as e2:
         await _prepare(app_settings, "sk-good-123456", cid2, content="three")
     assert e2.value.status == 409 and e2.value.extra == {"conversation_id": cid1}
+
     release_lock(uid)
     second = await _prepare(app_settings, "sk-good-123456", cid1, content="again")
     assert second.user_message_id != first.user_message_id
@@ -48,12 +74,14 @@ async def test_concurrency_409(client, fake_deepseek, app_settings):
 
 async def test_client_disconnect_saves_interrupted(client, fake_deepseek, app_settings, db_path):
     from app.chat.service import stream_generation
+    from app.db import make_engine, make_sessionmaker
 
+    cid = "e" * 36
+    await _seed(app_settings, cid=cid)
     login(client)
-    cid = new_conv(client)
     fake_deepseek.stream_lines = [chunk(delta={"content": "第一段"}), chunk(delta={"content": "第二段"}), "data: [DONE]"]
     prepared = await _prepare(app_settings, "sk-good-123456", cid, content="问题")
-    from app.db import make_engine, make_sessionmaker
+
     engine = make_engine(app_settings.database_url)
     sm = make_sessionmaker(engine)
     agen = stream_generation(app_settings, prepared, sm)
@@ -63,14 +91,17 @@ async def test_client_disconnect_saves_interrupted(client, fake_deepseek, app_se
             break
     await agen.aclose()
     await engine.dispose()
+
     row = rows(db_path, "select content, meta from messages where id=?", (prepared.assistant_message_id,))
     assert len(row) == 1
     assert row[0][0] == "第一段" and json.loads(row[0][1])["interrupted"] is True
+
     # regenerate replaces it
     fake_deepseek.stream_lines = ok_stream("full")
     r = post_msg(client, cid, regenerate=True)
     assert r.status_code == 200 and parse_sse(r.text)[-1]["type"] == "done"
-    # next turn doesn't include interrupted message
+
+    # next turn doesn't include the interrupted message
     fake_deepseek.stream_lines = ok_stream("next")
     post_msg(client, cid, content="下一轮")
     msgs = fake_deepseek.last_body["messages"]
@@ -81,11 +112,13 @@ async def test_disconnect_with_reasoning_only_kept_and_immediately_removed_delet
     from app.chat.service import release_lock, stream_generation
     from app.db import make_engine, make_sessionmaker
 
+    cid = "e" * 36
+    await _seed(app_settings, cid=cid)
     login(client)
-    cid = new_conv(client)
     engine = make_engine(app_settings.database_url)
     sm = make_sessionmaker(engine)
-    # 1) reasoning only → kept
+
+    # 1) reasoning only → kept as interrupted
     fake_deepseek.stream_lines = [chunk(delta={"reasoning_content": "只想了"}), "data: [DONE]"]
     p1 = await _prepare(app_settings, "sk-good-123456", cid, content="q1")
     agen = stream_generation(app_settings, p1, sm)
@@ -106,12 +139,13 @@ async def test_disconnect_with_reasoning_only_kept_and_immediately_removed_delet
     await agen2.aclose()
     await engine.dispose()
     assert rows(db_path, "select count(*) from messages where id=?", (p2.assistant_message_id,))[0][0] == 0
+
     # lock released: can prepare again
     p3 = await _prepare(app_settings, "sk-good-123456", cid, content="q3")
     release_lock(hash_key("sk-good-123456"))
     assert p3.user_message_id
 
 
-async def test_upstream_status_error_from_real_opener_shape():
+def test_upstream_status_error_carries_status_and_message():
     e = UpstreamStatusError(402, "Insufficient Balance")
     assert e.status == 402 and e.message == "Insufficient Balance"

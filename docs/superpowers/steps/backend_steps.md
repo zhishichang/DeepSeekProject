@@ -613,7 +613,7 @@ def test_send_streams_events_persists_and_titles(client, fake_deepseek, db_path)
 - [ ] `uv run pytest tests/test_messages.py -q` → 失败（路由/服务不存在）。
 
 ### B8-6 实现 `app/chat/service.py`
-- [ ] 创建 `backend/app/chat/service.py`，按以下签名与规则实现：
+- [x] 创建 `backend/app/chat/service.py`，按以下签名与规则实现：
   - `class ServiceError(Exception)`：`def __init__(self, status: int, detail: str, extra: dict | None = None)`；
   - `@dataclass class PreparedGeneration`：`conversation_id: str`、`user_message_id: str`、`assistant_message_id: str`、`api_key: str`、`request_body: dict`、`model: str`、`thinking: bool`、`web_search: bool`、`should_title: bool`、`user_content: str`；
   - 模块级 `_locks: dict[str, asyncio.Lock] = {}`、`_lock_owner: dict[str, str] = {}`；
@@ -645,7 +645,7 @@ def test_send_streams_events_persists_and_titles(client, fake_deepseek, db_path)
       - 若 `error is not None`：`await asyncio.shield(_finalize(sessionmaker, prepared, reasoning=reasoning, content=content, interrupted=True, finish_reason=finish_reason, annotations=annotations, server_tool_calls=server_tool_calls, tool_events=tool_events, title=title))`；`finalized = True`；`yield encode_sse({"type":"error","code":error[0],"message":error[1]})`；`return`；
       - 否则：`new_title = await asyncio.shield(_finalize(..., interrupted=False, ...))`；`finalized = True`；`yield encode_sse({"type":"done","finish_reason":finish_reason,"interrupted":False,"annotations":annotations,"title":new_title,"message_id":prepared.assistant_message_id})`；
     - `finally:` 若 `not finalized`：`await asyncio.shield(_finalize(sessionmaker, prepared, reasoning=reasoning, content=content, interrupted=True, finish_reason=finish_reason, annotations=annotations, server_tool_calls=server_tool_calls, tool_events=tool_events, title=title))`；然后 `release_lock(prepared_user_id)` —— 因此 `PreparedGeneration` 需加字段 `user_id: str`（在 dataclass 中加入，prepare 时填 `user.id`）。
-- [ ] **完成标准**：`uv run python -c "import app.chat.service"` 无报错。
+- [x] **完成标准**：`uv run python -c "import app.chat.service"` 无报错。
 
 ### B8-7 实现 `app/routers/messages.py`
 - [ ] 创建 `backend/app/routers/messages.py`，`router = APIRouter(prefix="/api/conversations", tags=["messages"])`：
