@@ -39,7 +39,7 @@ testpaths = ["tests"]
 - [x] **完成标准**：`uv run python -c "import fastapi, sqlalchemy, httpx, cryptography, pydantic_settings; print('ok')"` 输出 `ok`。
 
 ### B1-3 写健康检查失败测试与 conftest
-- [ ] 创建 `backend/tests/conftest.py`：
+- [x] 创建 `backend/tests/conftest.py`：
 
 ```python
 import base64
@@ -64,7 +64,7 @@ def client(app_settings):
         yield c
 ```
 
-- [ ] 创建 `backend/tests/test_health.py`：
+- [x] 创建 `backend/tests/test_health.py`：
 
 ```python
 def test_health(client):
@@ -72,7 +72,7 @@ def test_health(client):
     assert r.status_code == 200 and r.json() == {"status": "ok"}
 ```
 
-- [ ] **完成标准**：两个文件已保存。
+- [x] **完成标准**：两个文件已保存。
 
 ### B1-4 确认失败
 - [ ] 运行：`uv run pytest -q`。**完成标准**：失败，原因是 `app.config` 或 `app.main` 不存在。
