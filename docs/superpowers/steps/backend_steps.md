@@ -131,7 +131,7 @@ services:
 目标：`hash_key` / `encrypt_key` / `decrypt_key` / `new_token` 与 `Settings.master_key_bytes()`，全部有测试。
 
 ### B2-1 写失败测试
-- [ ] 创建 `backend/tests/test_security.py`：
+- [x] 创建 `backend/tests/test_security.py`：
 
 ```python
 import base64, os, pytest
@@ -161,10 +161,10 @@ def test_master_key_bytes_rejects_bad_length():
     with pytest.raises(ValueError): s.master_key_bytes()
 ```
 
-- [ ] **完成标准**：文件已保存。
+- [x] **完成标准**：文件已保存。
 
 ### B2-2 确认失败
-- [ ] `uv run pytest tests/test_security.py -q`。**完成标准**：`ModuleNotFoundError: No module named 'app.security'`。
+- [x] `uv run pytest tests/test_security.py -q`。**完成标准**：`ModuleNotFoundError: No module named 'app.security'`。
 
 ### B2-3 给 `Settings` 加 `master_key_bytes`
 - [ ] 在 `backend/app/config.py` 的 `Settings` 中加方法：
