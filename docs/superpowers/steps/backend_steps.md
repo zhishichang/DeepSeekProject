@@ -450,7 +450,7 @@ def fake_deepseek(monkeypatch):
 目标：纯函数 `validate_send` / `build_request_body` / `build_upstream_messages`，把思考/联网/标题/历史规则的决策钉死。
 
 ### B6-1 写失败测试
-- [ ] 创建 `backend/tests/test_context.py`（用 `Message(...)` 构造内存对象，不落库）：覆盖以下断言：
+- [x] 创建 `backend/tests/test_context.py`（用 `Message(...)` 构造内存对象，不落库）：覆盖以下断言：
   1. `build_request_body(model="deepseek-flash", thinking=False, web_search=False, messages=[], title=False)` → `body["thinking"] == {"type": "disabled"}` 且 `"reasoning_effort" not in body`、`"tools" not in body`、`"title" not in body`、`body["stream"] is True`、`body["model"] == "deepseek-flash"`；
   2. `thinking=True` → `body["thinking"] == {"type": "enabled"}` 且 `body["reasoning_effort"] == "high"`；
   3. `web_search=True, model="deepseek-flash"` → `body["tools"] == WEB_TOOLS`；`title=True` → `body["title"] == {"enabled": True}`；
@@ -460,13 +460,13 @@ def fake_deepseek(monkeypatch):
      - `with_tools=False` → `messages[1] == {"role":"assistant","content":"ans1"}`（两键均无）；assistant 的 `reasoning_content=None` 时 `with_tools=True` 输出 `""`；
   6. 跳过规则：`meta={"interrupted": True}` 的 assistant 被跳过；`content == ""` 的 assistant 被跳过；因此造成相邻两条 user → 合并为一条 `{"role":"user","content":"q1\n\nq2"}`；
   7. `build_request_body` 的 `messages` 来自 `build_upstream_messages(messages, with_tools=web_search)`：`web_search=True` 时上游 messages 带 reasoning，`False` 时不带。
-- [ ] **完成标准**：文件已保存。
+- [x] **完成标准**：文件已保存。
 
 ### B6-2 确认失败
-- [ ] `uv run pytest tests/test_context.py -q` → `app.chat` 不存在。
+- [x] `uv run pytest tests/test_context.py -q` → `app.chat` 不存在。
 
 ### B6-3 实现 `app/chat/context.py`
-- [ ] 创建 `backend/app/chat/__init__.py`（空）与 `backend/app/chat/context.py`：
+- [x] 创建 `backend/app/chat/__init__.py`（空）与 `backend/app/chat/context.py`：
   - 常量：`ALLOWED_MODELS = ("deepseek-flash", "deepseek-v4-pro")`、`DEFAULT_MODEL = "deepseek-flash"`、`WEB_TOOLS = [{"type": "deepseek_web_search"}, {"type": "deepseek_read_url"}]`；
   - `validate_send(model: str, web_search: bool) -> str | None`；
   - `build_upstream_messages(messages: list[Message], *, with_tools: bool) -> list[dict]`：
@@ -474,10 +474,10 @@ def fake_deepseek(monkeypatch):
     - user：若上一条输出也是 `role=="user"` → 上一条 `content += "\n\n" + m.content`；否则 append `{"role":"user","content":m.content}`；
     - assistant：`d = {"role":"assistant","content": m.content}`；`with_tools` 时 `d["reasoning_content"] = m.reasoning_content or ""`，且 `meta.get("server_tool_calls")` 非空时 `d["server_tool_calls"] = meta["server_tool_calls"]`（原样）；append；
   - `build_request_body(model, thinking, web_search, messages, *, title) -> dict`：组装 `model/stream/messages/thinking`（开→enabled+reasoning_effort="high"，关→disabled）；`web_search` 时加 `tools: WEB_TOOLS`；`title` 时加 `title: {"enabled": True}`。
-- [ ] **完成标准**：`uv run pytest tests/test_context.py -q` → 全绿。
+- [x] **完成标准**：`uv run pytest tests/test_context.py -q` → 全绿。
 
 ### B6-4 提交
-- [ ] `git add backend && git commit -m "feat(backend): upstream request body and context builder"`。
+- [x] `git add backend && git commit -m "feat(backend): upstream request body and context builder"`。
 
 ---
 

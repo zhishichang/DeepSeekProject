@@ -1,0 +1,84 @@
+from types import SimpleNamespace as NS
+
+from app.chat.context import (
+    WEB_TOOLS,
+    build_request_body,
+    build_upstream_messages,
+    validate_send,
+)
+
+
+def _msg(role, content, reasoning_content=None, meta=None):
+    return NS(role=role, content=content, reasoning_content=reasoning_content, meta=meta)
+
+
+def test_body_defaults_thinking_disabled():
+    body = build_request_body("deepseek-flash", False, False, [], title=False)
+    assert body["model"] == "deepseek-flash" and body["stream"] is True
+    assert body["thinking"] == {"type": "disabled"}
+    assert "reasoning_effort" not in body and "tools" not in body and "title" not in body
+
+
+def test_body_thinking_enabled():
+    body = build_request_body("deepseek-flash", True, False, [], title=False)
+    assert body["thinking"] == {"type": "enabled"} and body["reasoning_effort"] == "high"
+
+
+def test_body_web_search_and_title():
+    body = build_request_body("deepseek-flash", False, True, [], title=True)
+    assert body["tools"] == WEB_TOOLS
+    assert WEB_TOOLS == [{"type": "deepseek_web_search"}, {"type": "deepseek_read_url"}]
+    assert body["title"] == {"enabled": True}
+
+
+def test_validate_send():
+    assert validate_send("deepseek-reasoner", False) == "invalid_model"
+    assert validate_send("deepseek-chat", False) == "invalid_model"
+    assert validate_send("deepseek-v4-pro", True) == "web_search_unsupported"
+    assert validate_send("deepseek-flash", True) is None
+    assert validate_send("deepseek-v4-pro", False) is None
+
+
+def test_history_with_tools_includes_reasoning_and_server_tool_calls():
+    u1 = _msg("user", "q1")
+    calls = [{"index": 0, "calls": []}]
+    a1 = _msg("assistant", "ans1", "think1", {"server_tool_calls": calls})
+    u2 = _msg("user", "q2")
+    out = build_upstream_messages([u1, a1, u2], with_tools=True)
+    assert out[0] == {"role": "user", "content": "q1"}
+    assert out[1]["role"] == "assistant" and out[1]["content"] == "ans1"
+    assert out[1]["reasoning_content"] == "think1" and out[1]["server_tool_calls"] == calls
+    assert out[2] == {"role": "user", "content": "q2"}
+    # None reasoning becomes ""
+    a2 = _msg("assistant", "ans2", None, None)
+    out2 = build_upstream_messages([_msg("user", "q"), a2], with_tools=True)
+    assert out2[1] == {"role": "assistant", "content": "ans2", "reasoning_content": ""}
+
+
+def test_history_without_tools_omits_reasoning_and_server_tool_calls():
+    u1 = _msg("user", "q1")
+    a1 = _msg("assistant", "ans1", "think1", {"server_tool_calls": [{"index": 0, "calls": []}]})
+    u2 = _msg("user", "q2")
+    out = build_upstream_messages([u1, a1, u2], with_tools=False)
+    assert out[1] == {"role": "assistant", "content": "ans1"}
+
+
+def test_skip_interrupted_and_empty_assistant_and_merge_adjacent_users():
+    u1 = _msg("user", "q1")
+    a1 = _msg("assistant", "half", "t", {"interrupted": True})
+    u2 = _msg("user", "q2")
+    out = build_upstream_messages([u1, a1, u2], with_tools=False)
+    assert out == [{"role": "user", "content": "q1\n\nq2"}]
+
+    u3 = _msg("user", "q3")
+    out2 = build_upstream_messages([_msg("user", "q0"), _msg("assistant", "", None, None), u3], with_tools=True)
+    assert out2 == [{"role": "user", "content": "q0\n\nq3"}]
+
+
+def test_body_messages_respect_with_tools():
+    a1 = _msg("assistant", "ans1", "think1", None)
+    msgs = [_msg("user", "q1"), a1, _msg("user", "q2")]
+    body_plain = build_request_body("deepseek-flash", False, False, msgs, title=False)
+    assert body_plain["messages"][1] == {"role": "assistant", "content": "ans1"}
+    body_tools = build_request_body("deepseek-flash", False, True, msgs, title=False)
+    assert body_tools["messages"][1]["reasoning_content"] == "think1"
