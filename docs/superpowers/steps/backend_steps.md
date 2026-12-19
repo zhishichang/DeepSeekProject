@@ -550,12 +550,12 @@ def fake_deepseek(monkeypatch):
 - [x] **完成标准**：`uv run python -c "import app.deepseek"` 无报错。
 
 ### B8-3 扩展 `fake_deepseek` 与 SSE 解析 helper
-- [ ] 在 `backend/tests/conftest.py` 扩展 `fake_deepseek`：新增 `stream_lines: list[str] | None = None`、`stream_status: int = 200`、`stream_error_body: str = ""`、`last_body: dict | None = None`；monkeypatch `app.chat.service.open_chat_stream` 为一个 async generator factory：
+- [x] 在 `backend/tests/conftest.py` 扩展 `fake_deepseek`：新增 `stream_lines: list[str] | None = None`、`stream_status: int = 200`、`stream_error_body: str = ""`、`last_body: dict | None = None`；monkeypatch `app.chat.service.open_chat_stream` 为一个 async generator factory：
   - 记录 `fake.last_body = body`；
   - 若 `fake.stream_status != 200`：`raise UpstreamStatusError(fake.stream_status, fake.stream_error_body)`；
   - 否则 `for line in fake.stream_lines or []: yield line`。
   （用 `monkeypatch.setattr("app.chat.service.open_chat_stream", fake_open)`；若 `app.chat.service` 尚未导入会在 B8-6 之后生效——测试先失败是预期的。）
-- [ ] 在 `conftest.py` 加 helper `parse_sse(text: str) -> list[dict]`：按 `"\n\n"` 切块，取以 `data: ` 开头的行 `json.loads`；供测试断言事件序列。
+- [x] 在 `conftest.py` 加 helper `parse_sse(text: str) -> list[dict]`：按 `"\n\n"` 切块，取以 `data: ` 开头的行 `json.loads`；供测试断言事件序列。
 
 ### B8-4 写失败测试 `test_messages.py` / `test_service.py`
 - [ ] 创建 `backend/tests/test_messages.py`，helper：`login(client)`、`new_conv(client)`（`POST /api/conversations` 取 id）、`chunk(delta=None, finish=None, tool_event=None, error=None, **extra)` 返回 `'data: ' + json.dumps(...)`，以及 `final_chunk(...)`；

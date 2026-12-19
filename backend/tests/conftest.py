@@ -1,4 +1,6 @@
 import base64
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -49,6 +51,10 @@ def fake_deepseek(monkeypatch):
         balance_status=200,
         balance=[{"currency": "CNY", "total_balance": "110.00"}],
         calls=[],
+        stream_lines=None,
+        stream_status=200,
+        stream_error_body="",
+        last_body=None,
     )
 
     async def fake_fetch_balance(api_key, base_url):
@@ -58,4 +64,24 @@ def fake_deepseek(monkeypatch):
         return fake.balance_status, None
 
     monkeypatch.setattr("app.routers.session.fetch_balance", fake_fetch_balance)
+
+    async def fake_open_chat_stream(api_key, base_url, body):
+        from app.deepseek import UpstreamStatusError
+
+        fake.last_body = body
+        if fake.stream_status != 200:
+            raise UpstreamStatusError(fake.stream_status, fake.stream_error_body)
+        for line in fake.stream_lines or []:
+            yield line
+
+    monkeypatch.setattr("app.chat.service.open_chat_stream", fake_open_chat_stream)
     return fake
+
+
+def parse_sse(text: str) -> list[dict]:
+    events: list[dict] = []
+    for block in text.split("\n\n"):
+        for line in block.splitlines():
+            if line.startswith("data: "):
+                events.append(json.loads(line[len("data: "):]))
+    return events
