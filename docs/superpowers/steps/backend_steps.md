@@ -251,10 +251,10 @@ async def test_models_roundtrip_and_cascade(db_session):
 - [x] 运行：`uv run pytest tests/test_models.py -q`。**完成标准**：1 passed。
 
 ### B3-6 初始化 Alembic 并生成迁移
-- [ ] `uv run alembic init alembic`
-- [ ] 修改 `backend/alembic/env.py`：`from app.config import Settings`、`from app.db import Base`、`from app import models  # noqa`；`target_metadata = Base.metadata`；迁移 URL = `Settings().database_url.replace("+aiomysql", "+pymysql")`（填入 `config.set_main_option("sqlalchemy.url", url)`，去掉 ini 里的硬编码）。
-- [ ] `uv run alembic revision --autogenerate -m "initial schema"`，检查 `alembic/versions/*_initial_schema.py` 含 4 张表（`users`、`browser_sessions`、`conversations`、`messages`）与索引、级联外键、`MEDIUMTEXT`。
-- [ ] **完成标准**：生成迁移文件保存且无多余表。
+- [x] `uv run alembic init alembic`
+- [x] 修改 `backend/alembic/env.py`：`from app.config import Settings`、`from app.db import Base`、`from app import models  # noqa`；`target_metadata = Base.metadata`；迁移 URL = `Settings().database_url.replace("+aiomysql", "+pymysql")`（填入 `config.set_main_option("sqlalchemy.url", url)`，去掉 ini 里的硬编码）。
+- [x] `uv run alembic revision --autogenerate -m "initial schema"`，检查 `alembic/versions/*_initial_schema.py` 含 4 张表（`users`、`browser_sessions`、`conversations`、`messages`）与索引、级联外键、`MEDIUMTEXT`。
+- [x] **完成标准**：生成迁移文件保存且无多余表。
 
 ### B3-7 验证 MySQL 迁移
 - [ ] （仓库根）`docker compose up -d mysql && sleep 8`
