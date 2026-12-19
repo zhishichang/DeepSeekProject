@@ -527,7 +527,7 @@ def fake_deepseek(monkeypatch):
 目标：`POST /api/conversations/{id}/messages` 全流程可用——校验、并发锁、占位消息、SSE 事件、上游错误映射、重新生成、客户端断开落库「已中断」、标题生成与兜底。
 
 ### B8-1 补 `SendMessageIn` schema
-- [ ] 在 `backend/app/schemas.py` 追加：`SendMessageIn(BaseModel)`：`content: str | None = None`、`model: str = "deepseek-flash"`、`thinking: bool = False`、`web_search: bool = False`、`regenerate: bool = False`。
+- [x] 在 `backend/app/schemas.py` 追加：`SendMessageIn(BaseModel)`：`content: str | None = None`、`model: str = "deepseek-flash"`、`thinking: bool = False`、`web_search: bool = False`、`regenerate: bool = False`。
 
 ### B8-2 扩展 `app/deepseek.py`：`open_chat_stream`
 - [ ] 在 `backend/app/deepseek.py` 追加：

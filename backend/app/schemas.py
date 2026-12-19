@@ -51,3 +51,11 @@ class ConversationItemsOut(BaseModel):
 
 class MessageItemsOut(BaseModel):
     items: list[MessageOut]
+
+
+class SendMessageIn(BaseModel):
+    content: str | None = None
+    model: str = "deepseek-flash"
+    thinking: bool = False
+    web_search: bool = False
+    regenerate: bool = False
