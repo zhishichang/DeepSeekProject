@@ -388,17 +388,17 @@ def fake_deepseek(monkeypatch):
   - `clear_uid_cookie(response: Response)`：`response.delete_cookie(COOKIE_NAME, path="/")`。
 
 ### B4-7 实现 `app/routers/session.py`
-- [ ] 创建 `backend/app/routers/__init__.py`（空）与 `backend/app/routers/session.py`，`router = APIRouter(prefix="/api/session", tags=["session"])`：
+- [x] 创建 `backend/app/routers/__init__.py`（空）与 `backend/app/routers/session.py`，`router = APIRouter(prefix="/api/session", tags=["session"])`：
   - `GET ""`（完整路径 `/api/session`）：`user = await get_optional_user(request, db)`；None → `SessionOut(authenticated=False, balance=None)`；有 → `api_key = decrypt_key(user.api_key_encrypted, settings.master_key_bytes())`；`status, bal = await fetch_balance(api_key, settings.deepseek_base_url)`；`SessionOut(authenticated=True, balance=bal if status == 200 else None)`；
   - `POST ""`：`key = body.api_key.strip()`；`if len(key) < 8 or len(key) > 512: raise HTTPException(400, "invalid_key_format")`；`status, bal = await fetch_balance(key, settings.deepseek_base_url)`；`status == 401` → `HTTPException(400, "invalid_key")`；`status != 200` → `HTTPException(502, "upstream_unavailable")`；`uid = hash_key(key)`；`user = await db.get(User, uid)`；不存在 → `User(id=uid, api_key_encrypted=encrypt_key(key, settings.master_key_bytes()), created_at=now, last_seen_at=now)` `db.add`；存在 → `user.last_seen_at = now`；`token = new_token()`；`db.add(BrowserSession(token_hash=hash_key(token), user_id=uid, expires_at=now + timedelta(days=settings.session_ttl_days)))`；`await db.commit()`；`set_uid_cookie(response, token, settings)`；返回 `SessionOut(authenticated=True, balance=bal)`（使用 `response: Response` 参数）；
   - `DELETE ""`：读 cookie → 非空则 `DELETE FROM browser_sessions WHERE token_hash = ...`；`await db.commit()`；`clear_uid_cookie(response)`；`return Response(status_code=204)`。
   - 注意：`POST` 返回的 JSON 中绝不包含 Key；不要打印 Key 到日志。
-- [ ] 修改 `backend/app/main.py`：`app.include_router(session_router)`。
-- [ ] **完成标准**：`uv run pytest tests/test_session.py -q` 全部通过。
+- [x] 修改 `backend/app/main.py`：`app.include_router(session_router)`。
+- [x] **完成标准**：`uv run pytest tests/test_session.py -q` 全部通过。
 
 ### B4-8 回归并提交
-- [ ] `uv run pytest -q` → 全部通过。
-- [ ] `git add backend && git commit -m "feat(backend): API key login session with encrypted key storage"`。**完成标准**：提交成功。
+- [x] `uv run pytest -q` → 全部通过。
+- [x] `git add backend && git commit -m "feat(backend): API key login session with encrypted key storage"`。**完成标准**：提交成功。
 
 ---
 

@@ -51,7 +51,7 @@ def fake_deepseek(monkeypatch):
         calls=[],
     )
 
-    def fake_fetch_balance(api_key, base_url):
+    async def fake_fetch_balance(api_key, base_url):
         fake.calls.append(api_key)
         if fake.balance_status == 200:
             return 200, fake.balance
