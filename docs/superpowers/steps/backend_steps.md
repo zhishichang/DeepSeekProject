@@ -244,11 +244,11 @@ async def test_models_roundtrip_and_cascade(db_session):
 - [x] **完成标准**：`uv run python -c "import app.models"` 无报错。
 
 ### B3-5 更新 conftest（`db_path`、`db_session`）
-- [ ] 在 `backend/tests/conftest.py` 增加：
+- [x] 在 `backend/tests/conftest.py` 增加：
   - `db_path(app_settings) -> str`：从 `app_settings.database_url` 去掉 `sqlite+aiosqlite:///` 前缀返回文件路径；
   - `db_session(app_settings)`（async fixture）：`engine = make_engine(app_settings.database_url)`；`async with engine.begin() as conn: await conn.run_sync(Base.metadata.create_all)`；`Session = make_sessionmaker(engine)`；`async with Session() as s: yield s`；结束时 `await engine.dispose()`。
   - 注意：测试中访问 sqlite 可用 stdlib `sqlite3.connect(db_path)` 做断言。
-- [ ] 运行：`uv run pytest tests/test_models.py -q`。**完成标准**：1 passed。
+- [x] 运行：`uv run pytest tests/test_models.py -q`。**完成标准**：1 passed。
 
 ### B3-6 初始化 Alembic 并生成迁移
 - [ ] `uv run alembic init alembic`

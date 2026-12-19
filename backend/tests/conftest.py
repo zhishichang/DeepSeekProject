@@ -20,3 +20,22 @@ def client(app_settings):
     from app.main import create_app
     with TestClient(create_app(app_settings)) as c:
         yield c
+
+
+@pytest.fixture
+def db_path(app_settings) -> str:
+    return app_settings.database_url.removeprefix("sqlite+aiosqlite:///")
+
+
+@pytest.fixture
+async def db_session(app_settings):
+    from app import models  # noqa: F401
+    from app.db import Base, make_engine, make_sessionmaker
+
+    engine = make_engine(app_settings.database_url)
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    sessionmaker = make_sessionmaker(engine)
+    async with sessionmaker() as session:
+        yield session
+    await engine.dispose()
