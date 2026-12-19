@@ -195,7 +195,7 @@ def master_key_bytes(self) -> bytes:
 目标：`User`、`BrowserSession`、`Conversation`、`Message` 四张表可建、可读写、级联删除；Alembic 初始迁移可升可降。
 
 ### B3-1 写失败测试
-- [ ] 创建 `backend/tests/test_models.py`：
+- [x] 创建 `backend/tests/test_models.py`：
 
 ```python
 from datetime import timedelta
@@ -222,10 +222,10 @@ async def test_models_roundtrip_and_cascade(db_session):
     assert (await db_session.scalar(select(func.count()).select_from(Message))) == 0
 ```
 
-- [ ] **完成标准**：文件已保存。
+- [x] **完成标准**：文件已保存。
 
 ### B3-2 确认失败
-- [ ] `uv run pytest tests/test_models.py -q` → `app.db` 不存在。
+- [x] `uv run pytest tests/test_models.py -q` → `app.db` 不存在。
 
 ### B3-3 实现 `app/db.py`
 - [ ] 创建 `backend/app/db.py`：
