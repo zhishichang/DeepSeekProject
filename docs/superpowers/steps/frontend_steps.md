@@ -242,19 +242,19 @@
 目标：完整可用对话页——发消息流式渲染、深度思考折叠、联网搜索过程与来源、正文引用、停止生成、重新生成、错误提示、刷新恢复历史。
 
 ### F4-1 扩展 `stores/chat.ts`（state + 工具函数）
-- [ ] 扩展 `frontend/src/stores/chat.ts`，新增 state：
+- [x] 扩展 `frontend/src/stores/chat.ts`，新增 state：
   - `conversationId: string | null = null`、`messages: Message[] = []`、`streaming = false`、`live: LiveState | null = null`（`LiveState = { id: string; reasoning: string; content: string; toolEvents: ToolEvent[]; annotations: Citation[]; title: string | null }`）、`error: ChatError | null = null`（`ChatError = { code: ErrorCode; message: string; retryable: boolean; topUpUrl?: string }`）、`settings: ChatSettings = loadSettings()`（`{ model: ModelId; thinking: boolean; webSearch: boolean }`，默认 `{ model: 'deepseek-flash', thinking: false, webSearch: false }`，从 localStorage `dschat:settings` 读取，JSON 解析失败或字段非法时回退默认；`setSettings(patch: Partial<ChatSettings>)` 合并并写回 localStorage）；
   - 内部（非 state）：`let abortCtrl: AbortController | null = null; let stoppedByUser = false;`；
   - `reset()`：清空 `conversations`、当前会话状态、`streaming = false`、`live = null`、`error = null`。
-- [ ] **完成标准**：`pnpm type-check` 通过。
+- [x] **完成标准**：`pnpm type-check` 通过。
 
 ### F4-2 实现 `loadMessages` 与 `clearConversation`
-- [ ] 在 `chat.ts` 添加 `async loadMessages(id: string)`：`const msgs = await getMessages(id); if (this.conversationId !== id && this.messages.length) return`（防竞态可简化：直接 `this.conversationId = id; this.messages = msgs; this.error = null`）；`loadMessages` 期间若正在 streaming 则不覆盖（`if (this.streaming) return`）。
-- [ ] `clearConversation()`：`conversationId = null; messages = []; error = null`。
-- [ ] **完成标准**：`pnpm type-check` 通过。
+- [x] 在 `chat.ts` 添加 `async loadMessages(id: string)`：`const msgs = await getMessages(id); if (this.conversationId !== id && this.messages.length) return`（防竞态可简化：直接 `this.conversationId = id; this.messages = msgs; this.error = null`）；`loadMessages` 期间若正在 streaming 则不覆盖（`if (this.streaming) return`）。
+- [x] `clearConversation()`：`conversationId = null; messages = []; error = null`。
+- [x] **完成标准**：`pnpm type-check` 通过。
 
 ### F4-3 实现 `handleEvent`
-- [ ] 在 `chat.ts` 添加 `handleEvent(e: SseEvent)`，按 `e.type` 分发：
+- [x] 在 `chat.ts` 添加 `handleEvent(e: SseEvent)`，按 `e.type` 分发：
   - `message_start`：把 `messages` 中 `id === 'tmp-user'` 的项改 id 为 `e.user_message_id`；push 占位 assistant：`{ id: e.assistant_message_id, role: 'assistant', content: '', reasoning_content: '', meta: null, created_at: new Date().toISOString() }`；`live = { id: e.assistant_message_id, reasoning: '', content: '', toolEvents: [], annotations: [], title: null }`；
   - `reasoning_delta`：`if (live) live.reasoning += e.text`；
   - `content_delta`：`if (live) live.content += e.text`；
@@ -262,17 +262,17 @@
   - `title`：`if (live) live.title = e.title`；把 `conversations` 中 `id === conversationId` 的项 `title` 设为 `e.title`；同步占位消息（可在 message_start 时存一份引用）；
   - `done`：更新对应 assistant 消息：`reasoning_content = live?.reasoning || null`、`content = live?.content ?? msg.content`、`meta = { model: settings.model, thinking_enabled: settings.thinking, web_search_enabled: settings.webSearch, finish_reason: e.finish_reason, interrupted: e.interrupted, annotations: e.annotations, server_tool_calls: [] }`；若 `e.title` 非空更新会话标题；
   - `error`：`error = { code: e.code, message: e.message, retryable: e.code !== 'invalid_key' && e.code !== 'insufficient_balance' }`；若 `e.code === 'insufficient_balance'` 则加 `topUpUrl: 'https://platform.deepseek.com/top_up'`。
-- [ ] **完成标准**：`pnpm type-check` 通过。
+- [x] **完成标准**：`pnpm type-check` 通过。
 
 ### F4-4 实现 `handleStreamError`
-- [ ] 在 `chat.ts` 添加 `handleStreamError(err: unknown)`：
+- [x] 在 `chat.ts` 添加 `handleStreamError(err: unknown)`：
   - `err instanceof SseHttpError && err.status === 409` → `error = { code: 'upstream_error', message: '上一条回答还在生成中', retryable: false }`；
   - 其他 `SseHttpError` / `ApiError` / 网络错误 → `error = { code: 'upstream_error', message: '网络异常，请稍后重试', retryable: true }`；
   - 同时 `streaming = false; live = null; abortCtrl = null; loadConversations()`。
-- [ ] **完成标准**：`pnpm type-check` 通过。
+- [x] **完成标准**：`pnpm type-check` 通过。
 
 ### F4-5 实现 `send(content)` 与 `runStream` 收尾逻辑
-- [ ] 在 `chat.ts` 添加 `send(content: string)`（async）：
+- [x] 在 `chat.ts` 添加 `send(content: string)`（async）：
   1. 若 `streaming` 或 `!content.trim()` 返回；
   2. `error = null; stoppedByUser = false`；
   3. 若 `!conversationId`：`const c = await createConversation(); conversationId = c.id; conversations.unshift(c); router.replace('/c/' + c.id)`（store 中用 `useRouter()` 或传入回调：可在 `chat.ts` 内 `import { router } from '@/router'`）；
@@ -280,34 +280,34 @@
   5. `live = { id: '', reasoning: '', content: '', toolEvents: [], annotations: [], title: null }; streaming = true; abortCtrl = new AbortController()`；
   6. 调 `sendMessage(conversationId, { content, model: settings.model, thinking: settings.thinking, web_search: settings.webSearch }, { onEvent: e => this.handleEvent(e), onError: e => this.handleStreamError(e) }, abortCtrl.signal)`；
   7. `finally`：若 `stoppedByUser` → `await new Promise(r => setTimeout(r, 200)); await loadMessages(conversationId)`（若未 streaming 且 id 仍在）；`streaming = false; live = null; abortCtrl = null; loadConversations()`；
-- [ ] `stop()`：`stoppedByUser = true; abortCtrl?.abort()`；
-- [ ] `clearError()`：`error = null`。
-- [ ] **完成标准**：`pnpm type-check` 通过。
+- [x] `stop()`：`stoppedByUser = true; abortCtrl?.abort()`；
+- [x] `clearError()`：`error = null`。
+- [x] **完成标准**：`pnpm type-check` 通过。
 
 ### F4-6 实现 `regenerate()`
-- [ ] 在 `chat.ts` 添加 `regenerate()`（async）：若 `streaming || !conversationId` 返回；`error = null; stoppedByUser = false`；若 `messages` 末尾是 assistant 且 `content` 非空则 `messages.pop()`；`live = { id: '', reasoning: '', content: '', toolEvents: [], annotations: [], title: null }; streaming = true; abortCtrl = new AbortController()`；调 `regenerate(conversationId, { model, thinking, web_search: settings.webSearch }, handler, abortCtrl.signal)`；`finally` 同 F4-5 第 7 步。
-- [ ] **完成标准**：`pnpm type-check` 通过。
+- [x] 在 `chat.ts` 添加 `regenerate()`（async）：若 `streaming || !conversationId` 返回；`error = null; stoppedByUser = false`；若 `messages` 末尾是 assistant 且 `content` 非空则 `messages.pop()`；`live = { id: '', reasoning: '', content: '', toolEvents: [], annotations: [], title: null }; streaming = true; abortCtrl = new AbortController()`；调 `regenerate(conversationId, { model, thinking, web_search: settings.webSearch }, handler, abortCtrl.signal)`；`finally` 同 F4-5 第 7 步。
+- [x] **完成标准**：`pnpm type-check` 通过。
 
 ### F4-7 实现 `Composer.vue`
-- [ ] 创建 `frontend/src/components/Composer.vue`：
+- [x] 创建 `frontend/src/components/Composer.vue`：
   - emits：`send(content: string)`、`stop`；
   - `<textarea ref="ta" v-model="text" rows="1" placeholder="给 DeepSeek 发送消息" @input="autoGrow" @keydown="onKeydown" />`（`autoGrow` 设 `style.height='auto'` 再 `style.height = Math.min(scrollHeight, 200) + 'px'`）；
   - `onKeydown(e)`：`if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit() }`；
   - `submit()`：若 `chat.streaming` 或 `Array.from(text).length > 32768` 或空则返回（超限时在下方显示提示「消息不能超过 32768 个字符」）；`emit('send', text); text = ''`；
   - 发送按钮：`chat.streaming` 时显示 `Square` 图标按钮（`title="停止生成"`，点击 `emit('stop')`）；否则显示 `ArrowUp` 图标按钮（禁用条件：空内容或超限）；
   - 工具条：两个按钮「深度思考」「联网搜索」：`:class="chat.settings.thinking ? 激活样式 : 默认样式"`，点击 `chat.setSettings({ thinking: !chat.settings.thinking })`；联网按钮 `:disabled="chat.settings.model === 'deepseek-v4-pro'"`、`:title="chat.settings.model === 'deepseek-v4-pro' ? '联网搜索仅支持 deepseek-flash' : ''"`；模型 `<select v-model="model">` 选项 `deepseek-flash`（标签 `DeepSeek-V4.1-Flash`）与 `deepseek-v4-pro`（`DeepSeek-V4-Pro`），change 时 `chat.setSettings({ model, webSearch: model === 'deepseek-v4-pro' ? false : chat.settings.webSearch })`。
-- [ ] **完成标准**：`pnpm type-check` 通过。
+- [x] **完成标准**：`pnpm type-check` 通过。
 
 ### F4-8 实现 `ReasoningBlock.vue`
-- [ ] 创建 `frontend/src/components/ReasoningBlock.vue`：props `text: string`、`streaming: boolean`；`const expanded = ref(props.streaming)`；`watch(() => props.streaming, (v, old) => { if (old && !v) expanded.value = false })`；头部按钮显示 `streaming ? '思考中…' : '已深度思考'`（`Brain`/`ChevronDown` 图标）；点击切换 `expanded`；`v-show="expanded"` 正文 `<div class="whitespace-pre-wrap text-sm text-gray-500">{{ text }}</div>`。
-- [ ] **完成标准**：`pnpm type-check` 通过。
+- [x] 创建 `frontend/src/components/ReasoningBlock.vue`：props `text: string`、`streaming: boolean`；`const expanded = ref(props.streaming)`；`watch(() => props.streaming, (v, old) => { if (old && !v) expanded.value = false })`；头部按钮显示 `streaming ? '思考中…' : '已深度思考'`（`Brain`/`ChevronDown` 图标）；点击切换 `expanded`；`v-show="expanded"` 正文 `<div class="whitespace-pre-wrap text-sm text-gray-500">{{ text }}</div>`。
+- [x] **完成标准**：`pnpm type-check` 通过。
 
 ### F4-9 实现 `ErrorBanner.vue`
-- [ ] 创建 `frontend/src/components/ErrorBanner.vue`：props `error: ChatError`；emits `retry`、`change-key`；红色条显示 `error.message`；`v-if="error.retryable"` 按钮「重试」emit `retry`；`v-if="error.code === 'invalid_key'"` 按钮「重新填写 Key」emit `change-key`；`v-if="error.code === 'insufficient_balance'"` 显示 `<a :href="error.topUpUrl" target="_blank" rel="noopener">去充值</a>`。
-- [ ] **完成标准**：`pnpm type-check` 通过。
+- [x] 创建 `frontend/src/components/ErrorBanner.vue`：props `error: ChatError`；emits `retry`、`change-key`；红色条显示 `error.message`；`v-if="error.retryable"` 按钮「重试」emit `retry`；`v-if="error.code === 'invalid_key'"` 按钮「重新填写 Key」emit `change-key`；`v-if="error.code === 'insufficient_balance'"` 显示 `<a :href="error.topUpUrl" target="_blank" rel="noopener">去充值</a>`。
+- [x] **完成标准**：`pnpm type-check` 通过。
 
 ### F4-10 实现 `MessageItem.vue`
-- [ ] 创建 `frontend/src/components/MessageItem.vue`：
+- [x] 创建 `frontend/src/components/MessageItem.vue`：
   - props `message: Message`、`isLastAssistant: boolean`、`streaming: boolean`（当前消息正在流式） 、`live?: LiveState`（流式时覆盖显示）；
   - emits `regenerate`、`copy`；
   - user：`<div class="ml-auto max-w-[80%] rounded-2xl bg-blue-50 px-4 py-2 whitespace-pre-wrap">{{ message.content }}</div>`；
@@ -317,30 +317,30 @@
     - 正文：`const rendered = computed(() => insertCitationMarkers(live ? live.content : message.content, message.meta?.annotations ?? live?.annotations ?? [], sources.value))`；`<MarkdownBody v-if="rendered.text" :content="rendered.text" />`；
     - `v-if="message.meta?.interrupted"` → 灰色「已中断」标签；
     - 操作条（hover 显示）：复制按钮 `navigator.clipboard.writeText(content)` 后 `copied = true` 2 秒后恢复并 emit `copy`；`v-if="isLastAssistant && !streaming"` 按钮「重新生成」emit `regenerate`。
-- [ ] **完成标准**：`pnpm type-check` 通过。
+- [x] **完成标准**：`pnpm type-check` 通过。
 
 ### F4-11 实现 `MessageList.vue`
-- [ ] 创建 `frontend/src/components/MessageList.vue`：
+- [x] 创建 `frontend/src/components/MessageList.vue`：
   - props：`messages: Message[]`、`streaming: boolean`、`live: LiveState | null`；
   - emits `regenerate`；
   - 容器 `ref="container"`（`overflow-y-auto flex-1`）；`<MessageItem v-for="(m, i) in messages" :key="m.id" :message="m" :is-last-assistant="m.role === 'assistant' && i === messages.length - 1" :streaming="streaming && m.id === live?.id" :live="m.id === live?.id ? live ?? undefined : undefined" @regenerate="$emit('regenerate')" />`；
   - 自动滚动：`const atBottom = ref(true)`；监听容器 `@scroll`：`atBottom = scrollHeight - scrollTop - clientHeight < 40`；`watch(() => [messages.length, live?.content, live?.reasoning], () => { if (atBottom) nextTick(() => container.scrollTop = container.scrollHeight) })`；当 `!atBottom` 时右下显示圆形「回到底部」按钮（`ArrowDown` 图标），点击滚到底并 `atBottom = true`。
-- [ ] **完成标准**：`pnpm type-check` 通过。
+- [x] **完成标准**：`pnpm type-check` 通过。
 
 ### F4-12 实现 `ChatView.vue`
-- [ ] 创建 `frontend/src/components/ChatView.vue`：
+- [x] 创建 `frontend/src/components/ChatView.vue`：
   - `const chat = useChatStore(); const session = useSessionStore(); const route = useRoute();`
   - `watch(() => route.params.id, async (id) => { if (typeof id === 'string' && id) { await chat.loadMessages(id) } else { chat.clearConversation() } }, { immediate: true })`；
   - 模板：`<div class="flex h-full flex-col">` → `<MessageList :messages="chat.messages" :streaming="chat.streaming" :live="chat.live" @regenerate="chat.regenerate()" />` → `<ErrorBanner v-if="chat.error" :error="chat.error" @retry="chat.regenerate()" @change-key="session.logout()" />` → `<Composer @send="chat.send" @stop="chat.stop()" />` → `</div>`。
-- [ ] **完成标准**：`pnpm type-check` 通过。
+- [x] **完成标准**：`pnpm type-check` 通过。
 
 ### F4-13 更新 `HomeView.vue` 与 `ChatPage.vue`
-- [ ] `HomeView.vue`：`onMounted(() => chat.clearConversation())`；模板：居中「有什么可以帮您？」+ `<Composer @send="chat.send" @stop="chat.stop()" />`（发送后由 `send` 内部创建会话并 `router.replace('/c/:id')`，路由变化后 `ChatView` 挂载并加载消息）。
-- [ ] `ChatPage.vue`：`<template><ChatView /></template>`。
-- [ ] **完成标准**：`pnpm type-check` 通过。
+- [x] `HomeView.vue`：`onMounted(() => chat.clearConversation())`；模板：居中「有什么可以帮您？」+ `<Composer @send="chat.send" @stop="chat.stop()" />`（发送后由 `send` 内部创建会话并 `router.replace('/c/:id')`，路由变化后 `ChatView` 挂载并加载消息）。
+- [x] `ChatPage.vue`：`<template><ChatView /></template>`。
+- [x] **完成标准**：`pnpm type-check` 通过。
 
 ### F4-14 构建验证
-- [ ] 运行：`pnpm type-check && pnpm build`。**完成标准**：均成功。
+- [x] 运行：`pnpm type-check && pnpm build`。**完成标准**：均成功。
 
 ### F4-15 手动联调（需后端 + 真实 DeepSeek Key）
 - [ ] 启动：后端 `uv run uvicorn app.main:app --port 8000`（已迁移），前端 `pnpm dev`。
@@ -358,7 +358,7 @@
 - [ ] **完成标准**：以上全部勾选；未通过项修复后重测。
 
 ### F4-16 提交
-- [ ] （仓库根）`git add frontend && git commit -m "feat(frontend): chat state machine, streaming rendering, composer, stop and regenerate"`。**完成标准**：提交成功。
+- [x] （仓库根）`git add frontend && git commit -m "feat(frontend): chat state machine, streaming rendering, composer, stop and regenerate"`。**完成标准**：提交成功。
 
 ---
 
