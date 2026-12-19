@@ -121,8 +121,8 @@ services:
 - [x] **完成标准**：文件已保存；`docker compose up -d mysql && sleep 8 && docker compose ps` 显示 mysql 处于 running/healthy。
 
 ### B1-8 验证并提交
-- [ ] `uv run pytest -q` → 1 passed。
-- [ ] （仓库根）`git status` 检查无 `.env`/`.venv` 被跟踪；`git add -A && git commit -m "chore(backend): repo skeleton, config and health check"`。**完成标准**：提交成功。
+- [x] `uv run pytest -q` → 1 passed。
+- [x] （仓库根）`git status` 检查无 `.env`/`.venv` 被跟踪；`git add -A && git commit -m "chore(backend): repo skeleton, config and health check"`。**完成标准**：提交成功。
 
 ---
 
