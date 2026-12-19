@@ -648,12 +648,12 @@ def test_send_streams_events_persists_and_titles(client, fake_deepseek, db_path)
 - [x] **完成标准**：`uv run python -c "import app.chat.service"` 无报错。
 
 ### B8-7 实现 `app/routers/messages.py`
-- [ ] 创建 `backend/app/routers/messages.py`，`router = APIRouter(prefix="/api/conversations", tags=["messages"])`：
+- [x] 创建 `backend/app/routers/messages.py`，`router = APIRouter(prefix="/api/conversations", tags=["messages"])`：
   - `@router.post("/{conversation_id}/messages")`，参数：`conversation_id: str`、`body: SendMessageIn`、`request: Request`、`user: CurrentUser`、`db: DbSessionDep`、`settings: SettingsDep`；
   - `try: prepared = await prepare_generation(db, user, settings, conversation_id, body)` `except ServiceError as e:` → `return JSONResponse(status_code=e.status, content={"detail": e.detail, **(e.extra or {})})`；
   - `return StreamingResponse(stream_generation(settings, prepared, request.app.state.sessionmaker), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})`。
-- [ ] 修改 `backend/app/main.py` 挂载 `messages_router`。
-- [ ] **完成标准**：`uv run pytest tests/test_messages.py -q` 全部通过（若个别失败，按失败信息修正实现；重点核对 `aclose()` 中断落库与锁释放）。
+- [x] 修改 `backend/app/main.py` 挂载 `messages_router`。
+- [x] **完成标准**：`uv run pytest tests/test_messages.py -q` 全部通过（若个别失败，按失败信息修正实现；重点核对 `aclose()` 中断落库与锁释放）。
 
 ### B8-8 全量回归
 - [ ] `uv run pytest -q` → 全部通过（B1–B8 所有测试）。
