@@ -530,7 +530,7 @@ def fake_deepseek(monkeypatch):
 - [x] 在 `backend/app/schemas.py` 追加：`SendMessageIn(BaseModel)`：`content: str | None = None`、`model: str = "deepseek-flash"`、`thinking: bool = False`、`web_search: bool = False`、`regenerate: bool = False`。
 
 ### B8-2 扩展 `app/deepseek.py`：`open_chat_stream`
-- [ ] 在 `backend/app/deepseek.py` 追加：
+- [x] 在 `backend/app/deepseek.py` 追加：
   - `class UpstreamStatusError(Exception)`：`__init__(self, status: int, message: str)` 保存 `self.status`、`self.message`；
   - `async def open_chat_stream(api_key: str, base_url: str, body: dict) -> AsyncIterator[str]`（async generator）：
     ```
@@ -547,7 +547,7 @@ def fake_deepseek(monkeypatch):
             async for line in resp.aiter_lines():
                 yield line
     ```
-- [ ] **完成标准**：`uv run python -c "import app.deepseek"` 无报错。
+- [x] **完成标准**：`uv run python -c "import app.deepseek"` 无报错。
 
 ### B8-3 扩展 `fake_deepseek` 与 SSE 解析 helper
 - [ ] 在 `backend/tests/conftest.py` 扩展 `fake_deepseek`：新增 `stream_lines: list[str] | None = None`、`stream_status: int = 200`、`stream_error_body: str = ""`、`last_body: dict | None = None`；monkeypatch `app.chat.service.open_chat_stream` 为一个 async generator factory：
