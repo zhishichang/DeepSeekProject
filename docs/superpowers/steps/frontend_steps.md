@@ -180,7 +180,7 @@
 目标：`insertCitationMarkers` / `extractSources` / `sourceCounts` 三个纯函数 + `renderMarkdown`（marked + highlight.js + DOMPurify）+ `MarkdownBody.vue` + `ToolSteps.vue`。
 
 ### F3-1 写 `citations.spec.ts` 失败测试
-- [ ] 创建 `frontend/src/__tests__/citations.spec.ts`，helper `ann(start, end, url, title)` 返回 `{type:'url_citation', url_citation:{url, title, start_index:start, end_index:end}}`；写入以下用例：
+- [x] 创建 `frontend/src/__tests__/citations.spec.ts`，helper `ann(start, end, url, title)` 返回 `{type:'url_citation', url_citation:{url, title, start_index:start, end_index:end}}`；写入以下用例：
   1. `insertCitationMarkers("😀你好世界", [ann(1,3,"https://a.com","A")], [])` → `text === "😀你好[[cite:1]]世界"`；`refs` 为 `[{index:1, url:"https://a.com", title:"A"}]`；
   2. 两处不同 URL（分别在 `"abcdef"` 的 `[0,2)` 与 `[3,5)`）→ `"ab[[cite:1]]cde[[cite:2]]f"`，`refs` 长度 2、编号 1、2；
   3. 同一 URL 两次 → 两处都是 `[[cite:1]]`，`refs` 长度 1；
@@ -189,51 +189,51 @@
   6. `insertCitationMarkers("abc", [ann(0,1,"https://a.com","")], [{url:"https://a.com", title:"站点标题"}])` → `refs[0].title === "站点标题"`（sources 中标题优先）；
   7. `extractSources(serverToolCalls, toolEvents)`：`toolEvents` 含一个带 `sources:[{url:"https://a.com", title:"A"},{url:"https://b.com", title:"B"}]` 的 `call_completed`，`serverToolCalls` 含 `[{calls:[{sources:[{url:"https://a.com", title:"A"}], page:{url:"https://c.com", title:"C"}}]}]` → 结果顺序 `["https://a.com","https://b.com","https://c.com"]`（去重、首次出现顺序、page 转 `{url,title}`）；
   8. `sourceCounts`：3 个 `call_completed`（2 个带 `sources`、1 个带 `page`）→ `{searches:2, pages:1}`。
-- [ ] **完成标准**：文件已保存。
+- [x] **完成标准**：文件已保存。
 
 ### F3-2 写 `markdown.spec.ts` 失败测试
-- [ ] 创建 `frontend/src/__tests__/markdown.spec.ts`（jsdom 环境，测试前 `window.hljs` 不需要，`highlight.js` 直接 import）：
+- [x] 创建 `frontend/src/__tests__/markdown.spec.ts`（jsdom 环境，测试前 `window.hljs` 不需要，`highlight.js` 直接 import）：
   1. `const html = renderMarkdown("**hi**\n\n\`\`\`ts\nconst a=1\n\`\`\`\n[[cite:1]]")` → 断言含 `<strong>hi</strong>`、`class="hljs`、`<sup class="cite"`、`data-cite="1"`、`href="#src-1"`；
   2. `renderMarkdown("<script>alert(1)</script><img src=x onerror=alert(2)>")` → 不含 `<script`、不含 `onerror`；
   3. `renderMarkdown("[x](https://e.com) [y](javascript:alert(1))")` → 第一个链接保留 `href="https://e.com"`，不含 `javascript:`；
   4. `renderMarkdown("[[cite:1,2]]")` → 同时含 `data-cite="1"` 与 `data-cite="2"`。
-- [ ] **完成标准**：文件已保存。
+- [x] **完成标准**：文件已保存。
 
 ### F3-3 确认测试失败
-- [ ] 运行：`pnpm test`。**完成标准**：报错提示 `citations.ts` / `markdown.ts` 不存在。
+- [x] 运行：`pnpm test`。**完成标准**：报错提示 `citations.ts` / `markdown.ts` 不存在。
 
 ### F3-4 实现 `lib/citations.ts`
-- [ ] 创建 `frontend/src/lib/citations.ts`：
+- [x] 创建 `frontend/src/lib/citations.ts`：
   - `export type SourceRef = { index: number; url: string; title: string }`；
   - `extractSources(serverToolCalls: unknown[], toolEvents: ToolEvent[]): SourceItem[]`：遍历 `toolEvents` 中 `type==='call_completed'` 的 `sources` 与 `serverToolCalls` 中每步 `calls[].sources`，按 `url` 去重（`Map` 保序）收集；再处理 `page`（`{url, title}`，同样去重）；返回数组；
   - `insertCitationMarkers(content, annotations, sources)`：`const cps = Array.from(content)`；过滤有效标注（`0 <= start < end <= cps.length`）；按 `end` 升序（同 `end` 按 `start` 升序）；维护 `urlToIndex: Map<string, number>`（按首次出现分配 1..N）、`refs: SourceRef[]`、`groups: {end: number; indexes: number[]}[]`（同 `end` 合并）；最后用 `delta` 从后往前或累计偏移在码点位置 `end + delta` 插入 `[[cite:i,j]]` 标记（`delta += marker.length`）；用 splice 到码点数组或按片段拼接，最后 `cps.join('')` 返回 `{text, refs}`；
   - `sourceCounts(events)`：`call_completed` 且 `sources?.length` → `searches++`；`page` 存在 → `pages++`；返回 `{searches, pages}`。
-- [ ] **完成标准**：`pnpm type-check` 通过。
+- [x] **完成标准**：`pnpm type-check` 通过。
 
 ### F3-5 实现 `lib/markdown.ts`
-- [ ] 创建 `frontend/src/lib/markdown.ts`：
+- [x] 创建 `frontend/src/lib/markdown.ts`：
   - `import { Marked } from 'marked'`、`import hljs from 'highlight.js'`、`import DOMPurify from 'dompurify'`；
   - 创建模块级 `const marked = new Marked({ gfm: true, breaks: true })`；注册 inline extension（name `'cite'`，`level: 'inline'`，`start(src)` 返回 `src.indexOf('[[cite:')`，tokenizer 用 `/^\[\[cite:([\d,]+)\]\]/` 匹配并返回 `{type:'cite', raw, numbers: m[1].split(',')}`，renderer 返回 `<sup class="cite">` + `numbers.map(n => \`<a class="cite-link" href="#src-${n}" data-cite="${n}">[${n}]</a>\`).join(',')` + `</sup>`）；注册 `code` renderer：`hljs.highlightAuto(code).value` 生成 `<pre><code class="hljs language-${lang || 'text'}">${highlighted}</code></pre>`（`markdown/escape` 不额外处理，highlight 输出已是安全 HTML）；
   - `export function renderMarkdown(text: string): string { const raw = marked.parse(text, { async: false }) as string; return DOMPurify.sanitize(raw, { ADD_ATTR: ['target'] }) }`。
-- [ ] **完成标准**：`pnpm test` 中 `markdown.spec.ts` 用例通过。
+- [x] **完成标准**：`pnpm test` 中 `markdown.spec.ts` 用例通过。
 
 ### F3-6 确认 F3 测试通过
-- [ ] 运行：`pnpm test`。**完成标准**：`citations.spec.ts` 与 `markdown.spec.ts` 全部通过；`pnpm type-check` 通过。
+- [x] 运行：`pnpm test`。**完成标准**：`citations.spec.ts` 与 `markdown.spec.ts` 全部通过；`pnpm type-check` 通过。
 
 ### F3-7 实现 `MarkdownBody.vue`
-- [ ] 创建 `frontend/src/components/MarkdownBody.vue`：props `content: string`；`<div ref="el" class="markdown-body prose prose-sm max-w-none" v-html="renderMarkdown(content)" />`；`watch([() => content, el], async () => { await nextTick(); katex.renderMathInElement(el.value, { delimiters: [{left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},{left:'$',right:'$',display:false},{left:'\\(',right:'\\)',display:false}], throwOnError:false }) }, { immediate: true })`（`import katex from 'katex'`，需 `import 'katex/contrib/auto-render'` 或使用 `renderMathInElement` 从 `katex/contrib/auto-render` 导入）。
-- [ ] **完成标准**：`pnpm type-check` 通过。
+- [x] 创建 `frontend/src/components/MarkdownBody.vue`：props `content: string`；`<div ref="el" class="markdown-body prose prose-sm max-w-none" v-html="renderMarkdown(content)" />`；`watch([() => content, el], async () => { await nextTick(); katex.renderMathInElement(el.value, { delimiters: [{left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},{left:'$',right:'$',display:false},{left:'\\(',right:'\\)',display:false}], throwOnError:false }) }, { immediate: true })`（`import katex from 'katex'`，需 `import 'katex/contrib/auto-render'` 或使用 `renderMathInElement` 从 `katex/contrib/auto-render` 导入）。
+- [x] **完成标准**：`pnpm type-check` 通过。
 
 ### F3-8 实现 `ToolSteps.vue`
-- [ ] 创建 `frontend/src/components/ToolSteps.vue`：
+- [x] 创建 `frontend/src/components/ToolSteps.vue`：
   - props：`events: ToolEvent[]`、`sources: SourceItem[]`、`streaming: boolean`；
   - 若 `events.length === 0 && sources.length === 0` → 根元素 `v-if` 不渲染；
   - 计算：`const counts = computed(() => sourceCounts(events))`；`const pending = computed(() => 最近一个 `call_started` 且其后没有同 `step`/`call` 的 `call_completed` 的事件)`；`activeLabel = pending ? (pending.action?.type === 'read_link' || pending.action?.type === 'open_page' ? '正在阅读…' : '正在搜索…') : null`；
   - 模板：`streaming && activeLabel` → 显示 `activeLabel`（若有 `pending.action?.queries` 显示第一条查询词；若 `url` 显示域名）；非 streaming 或已完成 → 显示「已搜索 {{ counts.searches }} 次 · 已读取 {{ counts.pages }} 个网页」；`sources` 非空时渲染卡片列表：每项 `<li :id="'src-' + (i + 1)" class="rounded-lg border p-2 text-xs">`，内含 `<a :href="s.url" target="_blank" rel="noopener noreferrer">{{ s.title || s.url }}</a>`、`<span v-if="s.site_name">{{ s.site_name }}</span>`、`<p v-if="s.snippet" class="line-clamp-2 text-gray-500">{{ s.snippet }}</p>`。
-- [ ] **完成标准**：`pnpm type-check && pnpm build` 通过。
+- [x] **完成标准**：`pnpm type-check && pnpm build` 通过。
 
 ### F3-9 提交
-- [ ] （仓库根）`git add frontend && git commit -m "feat(frontend): citation mapping, source extraction and safe markdown rendering"`。**完成标准**：提交成功。
+- [x] （仓库根）`git add frontend && git commit -m "feat(frontend): citation mapping, source extraction and safe markdown rendering"`。**完成标准**：提交成功。
 
 ---
 
