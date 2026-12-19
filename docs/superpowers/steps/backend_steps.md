@@ -95,7 +95,7 @@ def test_health(client):
 - [x] 运行：`uv run pytest -q`。**完成标准**：1 passed。
 
 ### B1-7 创建 docker-compose、.gitignore、.env.example、README
-- [ ] `docker-compose.yml`（仓库根）：
+- [x] `docker-compose.yml`（仓库根）：
 
 ```yaml
 services:
@@ -108,8 +108,8 @@ services:
     command: --default-authentication-plugin=mysql_native_password --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
 ```
 
-- [ ] `.gitignore`（仓库根）：`node_modules/`、`dist/`、`.venv/`、`__pycache__/`、`.env`、`*.pyc`、`.pytest_cache/`、`.coverage`。
-- [ ] `backend/.env.example`：
+- [x] `.gitignore`（仓库根）：`node_modules/`、`dist/`、`.venv/`、`__pycache__/`、`.env`、`*.pyc`、`.pytest_cache/`、`.coverage`。
+- [x] `backend/.env.example`：
   ```
   DATABASE_URL=mysql+aiomysql://root:root@127.0.0.1:3307/deepseek_chat
   APP_MASTER_KEY=<base64 32字节>
@@ -117,8 +117,8 @@ services:
   DEEPSEEK_BASE_URL=https://api.deepseek.com
   ```
   注释写明生成命令：`python3 -c "import os,base64;print(base64.b64encode(os.urandom(32)).decode())"`。
-- [ ] `README.md`（仓库根）写「本地开发」：`docker compose up -d mysql`；后端 `cp .env.example .env`（填 APP_MASTER_KEY）、`uv sync`、`uv run alembic upgrade head`、`uv run uvicorn app.main:app --reload --port 8000`；前端 `cd frontend && pnpm install && pnpm dev`。
-- [ ] **完成标准**：文件已保存；`docker compose up -d mysql && sleep 8 && docker compose ps` 显示 mysql 处于 running/healthy。
+- [x] `README.md`（仓库根）写「本地开发」：`docker compose up -d mysql`；后端 `cp .env.example .env`（填 APP_MASTER_KEY）、`uv sync`、`uv run alembic upgrade head`、`uv run uvicorn app.main:app --reload --port 8000`；前端 `cd frontend && pnpm install && pnpm dev`。
+- [x] **完成标准**：文件已保存；`docker compose up -d mysql && sleep 8 && docker compose ps` 显示 mysql 处于 running/healthy。
 
 ### B1-8 验证并提交
 - [ ] `uv run pytest -q` → 1 passed。
