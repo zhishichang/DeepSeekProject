@@ -257,14 +257,14 @@ async def test_models_roundtrip_and_cascade(db_session):
 - [x] **完成标准**：生成迁移文件保存且无多余表。
 
 ### B3-7 验证 MySQL 迁移
-- [ ] （仓库根）`docker compose up -d mysql && sleep 8`
-- [ ] `cd backend && cp .env.example .env`（把 `APP_MASTER_KEY` 替换为生成的 32 字节 base64）。
-- [ ] `uv run alembic upgrade head`，然后 `uv run alembic downgrade base && uv run alembic upgrade head`。
-- [ ] （仓库根）`docker compose exec -T mysql mysql -uroot -proot deepseek_chat -e "SHOW TABLES"`。**完成标准**：列出 `alembic_version` + 4 张业务表。
-- [ ] `uv run pytest -q` → 全绿。
+- [x] （仓库根）`docker compose up -d mysql && sleep 8`
+- [x] `cd backend && cp .env.example .env`（把 `APP_MASTER_KEY` 替换为生成的 32 字节 base64）。
+- [x] `uv run alembic upgrade head`，然后 `uv run alembic downgrade base && uv run alembic upgrade head`。
+- [x] （仓库根）`docker compose exec -T mysql mysql -uroot -proot deepseek_chat -e "SHOW TABLES"`。**完成标准**：列出 `alembic_version` + 4 张业务表。
+- [x] `uv run pytest -q` → 全绿。
 
 ### B3-8 提交
-- [ ] `git add backend && git commit -m "feat(backend): models and initial migration"`。**完成标准**：提交成功（`.env` 不应被提交）。
+- [x] `git add backend && git commit -m "feat(backend): models and initial migration"`。**完成标准**：提交成功（`.env` 不应被提交）。
 
 ---
 
