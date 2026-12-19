@@ -466,7 +466,7 @@ def fake_deepseek(monkeypatch):
 - [x] `uv run pytest tests/test_context.py -q` → `app.chat` 不存在。
 
 ### B6-3 实现 `app/chat/context.py`
-- [ ] 创建 `backend/app/chat/__init__.py`（空）与 `backend/app/chat/context.py`：
+- [x] 创建 `backend/app/chat/__init__.py`（空）与 `backend/app/chat/context.py`：
   - 常量：`ALLOWED_MODELS = ("deepseek-flash", "deepseek-v4-pro")`、`DEFAULT_MODEL = "deepseek-flash"`、`WEB_TOOLS = [{"type": "deepseek_web_search"}, {"type": "deepseek_read_url"}]`；
   - `validate_send(model: str, web_search: bool) -> str | None`；
   - `build_upstream_messages(messages: list[Message], *, with_tools: bool) -> list[dict]`：
@@ -474,10 +474,10 @@ def fake_deepseek(monkeypatch):
     - user：若上一条输出也是 `role=="user"` → 上一条 `content += "\n\n" + m.content`；否则 append `{"role":"user","content":m.content}`；
     - assistant：`d = {"role":"assistant","content": m.content}`；`with_tools` 时 `d["reasoning_content"] = m.reasoning_content or ""`，且 `meta.get("server_tool_calls")` 非空时 `d["server_tool_calls"] = meta["server_tool_calls"]`（原样）；append；
   - `build_request_body(model, thinking, web_search, messages, *, title) -> dict`：组装 `model/stream/messages/thinking`（开→enabled+reasoning_effort="high"，关→disabled）；`web_search` 时加 `tools: WEB_TOOLS`；`title` 时加 `title: {"enabled": True}`。
-- [ ] **完成标准**：`uv run pytest tests/test_context.py -q` → 全绿。
+- [x] **完成标准**：`uv run pytest tests/test_context.py -q` → 全绿。
 
 ### B6-4 提交
-- [ ] `git add backend && git commit -m "feat(backend): upstream request body and context builder"`。
+- [x] `git add backend && git commit -m "feat(backend): upstream request body and context builder"`。
 
 ---
 
