@@ -1,4 +1,5 @@
-from typing import TypedDict
+import json
+from typing import AsyncIterator, TypedDict
 
 import httpx
 
@@ -28,3 +29,31 @@ async def fetch_balance(api_key: str, base_url: str) -> tuple[int, list[BalanceI
         for b in infos
     ]
     return 200, balance
+
+
+class UpstreamStatusError(Exception):
+    def __init__(self, status: int, message: str):
+        super().__init__(message)
+        self.status = status
+        self.message = message
+
+
+async def open_chat_stream(api_key: str, base_url: str, body: dict) -> AsyncIterator[str]:
+    async with httpx.AsyncClient(timeout=httpx.Timeout(connect=10.0, read=None, write=30.0, pool=10.0)) as c:
+        async with c.stream(
+            "POST",
+            f"{base_url}/chat/completions",
+            json=body,
+            headers={"Authorization": f"Bearer {api_key}"},
+        ) as resp:
+            if resp.status_code != 200:
+                raw = await resp.aread()
+                msg = raw.decode("utf-8", "replace")[:500]
+                try:
+                    data = json.loads(raw)
+                    msg = data["error"]["message"]
+                except Exception:
+                    pass
+                raise UpstreamStatusError(resp.status_code, msg)
+            async for line in resp.aiter_lines():
+                yield line

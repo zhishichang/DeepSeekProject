@@ -527,10 +527,10 @@ def fake_deepseek(monkeypatch):
 目标：`POST /api/conversations/{id}/messages` 全流程可用——校验、并发锁、占位消息、SSE 事件、上游错误映射、重新生成、客户端断开落库「已中断」、标题生成与兜底。
 
 ### B8-1 补 `SendMessageIn` schema
-- [ ] 在 `backend/app/schemas.py` 追加：`SendMessageIn(BaseModel)`：`content: str | None = None`、`model: str = "deepseek-flash"`、`thinking: bool = False`、`web_search: bool = False`、`regenerate: bool = False`。
+- [x] 在 `backend/app/schemas.py` 追加：`SendMessageIn(BaseModel)`：`content: str | None = None`、`model: str = "deepseek-flash"`、`thinking: bool = False`、`web_search: bool = False`、`regenerate: bool = False`。
 
 ### B8-2 扩展 `app/deepseek.py`：`open_chat_stream`
-- [ ] 在 `backend/app/deepseek.py` 追加：
+- [x] 在 `backend/app/deepseek.py` 追加：
   - `class UpstreamStatusError(Exception)`：`__init__(self, status: int, message: str)` 保存 `self.status`、`self.message`；
   - `async def open_chat_stream(api_key: str, base_url: str, body: dict) -> AsyncIterator[str]`（async generator）：
     ```
@@ -547,19 +547,19 @@ def fake_deepseek(monkeypatch):
             async for line in resp.aiter_lines():
                 yield line
     ```
-- [ ] **完成标准**：`uv run python -c "import app.deepseek"` 无报错。
+- [x] **完成标准**：`uv run python -c "import app.deepseek"` 无报错。
 
 ### B8-3 扩展 `fake_deepseek` 与 SSE 解析 helper
-- [ ] 在 `backend/tests/conftest.py` 扩展 `fake_deepseek`：新增 `stream_lines: list[str] | None = None`、`stream_status: int = 200`、`stream_error_body: str = ""`、`last_body: dict | None = None`；monkeypatch `app.chat.service.open_chat_stream` 为一个 async generator factory：
+- [x] 在 `backend/tests/conftest.py` 扩展 `fake_deepseek`：新增 `stream_lines: list[str] | None = None`、`stream_status: int = 200`、`stream_error_body: str = ""`、`last_body: dict | None = None`；monkeypatch `app.chat.service.open_chat_stream` 为一个 async generator factory：
   - 记录 `fake.last_body = body`；
   - 若 `fake.stream_status != 200`：`raise UpstreamStatusError(fake.stream_status, fake.stream_error_body)`；
   - 否则 `for line in fake.stream_lines or []: yield line`。
   （用 `monkeypatch.setattr("app.chat.service.open_chat_stream", fake_open)`；若 `app.chat.service` 尚未导入会在 B8-6 之后生效——测试先失败是预期的。）
-- [ ] 在 `conftest.py` 加 helper `parse_sse(text: str) -> list[dict]`：按 `"\n\n"` 切块，取以 `data: ` 开头的行 `json.loads`；供测试断言事件序列。
+- [x] 在 `conftest.py` 加 helper `parse_sse(text: str) -> list[dict]`：按 `"\n\n"` 切块，取以 `data: ` 开头的行 `json.loads`；供测试断言事件序列。
 
 ### B8-4 写失败测试 `test_messages.py` / `test_service.py`
-- [ ] 创建 `backend/tests/test_messages.py`，helper：`login(client)`、`new_conv(client)`（`POST /api/conversations` 取 id）、`chunk(delta=None, finish=None, tool_event=None, error=None, **extra)` 返回 `'data: ' + json.dumps(...)`，以及 `final_chunk(...)`；
-- [ ] 写 `test_send_streams_events_persists_and_titles`：
+- [x] 创建 `backend/tests/test_messages.py`，helper：`login(client)`、`new_conv(client)`（`POST /api/conversations` 取 id）、`chunk(delta=None, finish=None, tool_event=None, error=None, **extra)` 返回 `'data: ' + json.dumps(...)`，以及 `final_chunk(...)`；
+- [x] 写 `test_send_streams_events_persists_and_titles`：
 
 ```python
 def test_send_streams_events_persists_and_titles(client, fake_deepseek, db_path):
@@ -591,7 +591,7 @@ def test_send_streams_events_persists_and_titles(client, fake_deepseek, db_path)
 
 （注：上例中 `title` 事件可能由 `delta.title` 产生；断言事件列表按实际实现——`title` 事件在 `done` 之前：若实现把 `title` 作为单独事件转发，事件序列应为 `[..., "title", "done"]`；测试按实现约定二选一但必须固定。**约定**：当 chunk 带 `delta.title` 时先发 `title` 事件再在结束时发 `done`；上面 `chunk(delta={"title":...}, finish="stop")` 同时携带 title 与 finish_reason，因此序列含 `"title"` → 断言写为 `["message_start","reasoning_delta","tool_event","content_delta","content_delta","title","done"]`。）
 
-- [ ] 在 `test_messages.py` 补充以下 13 个用例（每个一个测试函数，名称按本列表）：
+- [x] 在 `test_messages.py` 补充以下 13 个用例（每个一个测试函数，名称按本列表）：
   1. `test_thinking_flag_maps_to_body`：`thinking=False` → `fake.last_body["thinking"] == {"type":"disabled"}` 且无 `reasoning_effort`；`thinking=True` → `"enabled"` + `"high"`；`fake.last_body["stream"] is True`；`messages` 中无 `role=="system"`；
   2. `test_title_fallback_first_20_chars`：首条消息最后 chunk 无 title → 会话 title == 用户内容（空白折叠）前 20 字符；再次发消息时 `fake.last_body` 无 `"title"` 键；
   3. `test_history_context_plain_vs_tools`：sqlite 预置会话含 user + assistant（`reasoning_content` 与 `meta.server_tool_calls`）→ `web_search=False` 时请求 `messages[1]` 无 `reasoning_content`/`server_tool_calls` 且无 `tools`；`web_search=True` 时两者都在且 `tools` 正确；`web_search=True, model="deepseek-v4-pro"` → 422 `web_search_unsupported` 且未调上游；
@@ -607,13 +607,13 @@ def test_send_streams_events_persists_and_titles(client, fake_deepseek, db_path)
   13. `test_disconnect_with_reasoning_only_kept_and_immediately_removed_deleted`：1) 只产出 reasoning 后 `aclose()` → assistant 保留（content 空、reasoning 非空、interrupted）；2) `message_start` 后立即 `aclose()` → 无 assistant 行、锁已释放；
   14. `test_other_user_404_and_unauthenticated_401`。
 
-- [ ] **完成标准**：测试文件已保存。
+- [x] **完成标准**：测试文件已保存。
 
 ### B8-5 确认失败
-- [ ] `uv run pytest tests/test_messages.py -q` → 失败（路由/服务不存在）。
+- [x] `uv run pytest tests/test_messages.py -q` → 失败（路由/服务不存在）。
 
 ### B8-6 实现 `app/chat/service.py`
-- [ ] 创建 `backend/app/chat/service.py`，按以下签名与规则实现：
+- [x] 创建 `backend/app/chat/service.py`，按以下签名与规则实现：
   - `class ServiceError(Exception)`：`def __init__(self, status: int, detail: str, extra: dict | None = None)`；
   - `@dataclass class PreparedGeneration`：`conversation_id: str`、`user_message_id: str`、`assistant_message_id: str`、`api_key: str`、`request_body: dict`、`model: str`、`thinking: bool`、`web_search: bool`、`should_title: bool`、`user_content: str`；
   - 模块级 `_locks: dict[str, asyncio.Lock] = {}`、`_lock_owner: dict[str, str] = {}`；
@@ -645,22 +645,22 @@ def test_send_streams_events_persists_and_titles(client, fake_deepseek, db_path)
       - 若 `error is not None`：`await asyncio.shield(_finalize(sessionmaker, prepared, reasoning=reasoning, content=content, interrupted=True, finish_reason=finish_reason, annotations=annotations, server_tool_calls=server_tool_calls, tool_events=tool_events, title=title))`；`finalized = True`；`yield encode_sse({"type":"error","code":error[0],"message":error[1]})`；`return`；
       - 否则：`new_title = await asyncio.shield(_finalize(..., interrupted=False, ...))`；`finalized = True`；`yield encode_sse({"type":"done","finish_reason":finish_reason,"interrupted":False,"annotations":annotations,"title":new_title,"message_id":prepared.assistant_message_id})`；
     - `finally:` 若 `not finalized`：`await asyncio.shield(_finalize(sessionmaker, prepared, reasoning=reasoning, content=content, interrupted=True, finish_reason=finish_reason, annotations=annotations, server_tool_calls=server_tool_calls, tool_events=tool_events, title=title))`；然后 `release_lock(prepared_user_id)` —— 因此 `PreparedGeneration` 需加字段 `user_id: str`（在 dataclass 中加入，prepare 时填 `user.id`）。
-- [ ] **完成标准**：`uv run python -c "import app.chat.service"` 无报错。
+- [x] **完成标准**：`uv run python -c "import app.chat.service"` 无报错。
 
 ### B8-7 实现 `app/routers/messages.py`
-- [ ] 创建 `backend/app/routers/messages.py`，`router = APIRouter(prefix="/api/conversations", tags=["messages"])`：
+- [x] 创建 `backend/app/routers/messages.py`，`router = APIRouter(prefix="/api/conversations", tags=["messages"])`：
   - `@router.post("/{conversation_id}/messages")`，参数：`conversation_id: str`、`body: SendMessageIn`、`request: Request`、`user: CurrentUser`、`db: DbSessionDep`、`settings: SettingsDep`；
   - `try: prepared = await prepare_generation(db, user, settings, conversation_id, body)` `except ServiceError as e:` → `return JSONResponse(status_code=e.status, content={"detail": e.detail, **(e.extra or {})})`；
   - `return StreamingResponse(stream_generation(settings, prepared, request.app.state.sessionmaker), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})`。
-- [ ] 修改 `backend/app/main.py` 挂载 `messages_router`。
-- [ ] **完成标准**：`uv run pytest tests/test_messages.py -q` 全部通过（若个别失败，按失败信息修正实现；重点核对 `aclose()` 中断落库与锁释放）。
+- [x] 修改 `backend/app/main.py` 挂载 `messages_router`。
+- [x] **完成标准**：`uv run pytest tests/test_messages.py -q` 全部通过（若个别失败，按失败信息修正实现；重点核对 `aclose()` 中断落库与锁释放）。
 
 ### B8-8 全量回归
-- [ ] `uv run pytest -q` → 全部通过（B1–B8 所有测试）。
-- [ ] 手动冒烟（可选）：用真实 Key 起服务后 `curl -N -X POST http://127.0.0.1:8000/api/conversations/<id>/messages -H 'Content-Type: application/json' -b cookies.txt -d '{"content":"你好","model":"deepseek-flash","thinking":true}'` 观察 SSE 事件；`docker compose exec -T mysql mysql -uroot -proot deepseek_chat -e "select role, left(content,20), json_extract(meta,'$.interrupted') from messages"` 看到落库。
+- [x] `uv run pytest -q` → 全部通过（B1–B8 所有测试）。
+- [x] 手动冒烟（可选）：用真实 Key 起服务后 `curl -N -X POST http://127.0.0.1:8000/api/conversations/<id>/messages -H 'Content-Type: application/json' -b cookies.txt -d '{"content":"你好","model":"deepseek-flash","thinking":true}'` 观察 SSE 事件；`docker compose exec -T mysql mysql -uroot -proot deepseek_chat -e "select role, left(content,20), json_extract(meta,'$.interrupted') from messages"` 看到落库。
 
 ### B8-9 提交
-- [ ] `git add backend && git commit -m "feat(backend): streaming generation, regenerate, stop, concurrency lock"`。
+- [x] `git add backend && git commit -m "feat(backend): streaming generation, regenerate, stop, concurrency lock"`。
 
 ---
 
