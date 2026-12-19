@@ -1,9 +1,10 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
+from app import models  # noqa: F401  (ensure models are registered on Base.metadata)
 from app.config import Settings
+from app.db import Base, make_engine, make_sessionmaker
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -11,13 +12,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        kwargs = {}
-        if settings.database_url.startswith("mysql"):
-            kwargs = {"pool_pre_ping": True, "pool_recycle": 3600}
-        engine = create_async_engine(settings.database_url, **kwargs)
+        engine = make_engine(settings.database_url)
         app.state.engine = engine
-        app.state.sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
+        app.state.sessionmaker = make_sessionmaker(engine)
         try:
+            if settings.database_url.startswith("sqlite"):
+                async with engine.begin() as conn:
+                    await conn.run_sync(Base.metadata.create_all)
             yield
         finally:
             await engine.dispose()

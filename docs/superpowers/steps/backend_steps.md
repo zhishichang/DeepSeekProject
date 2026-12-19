@@ -235,13 +235,13 @@ async def test_models_roundtrip_and_cascade(db_session):
   - `class Base(DeclarativeBase): pass`。
 
 ### B3-4 实现 `app/models.py`
-- [ ] 创建 `backend/app/models.py`（SQLAlchemy 2 `Mapped`/`mapped_column`；MySQL 长文本用 `Text().with_variant(MEDIUMTEXT(), "mysql")`；时间默认 `default=utcnow`）：
+- [x] 创建 `backend/app/models.py`（SQLAlchemy 2 `Mapped`/`mapped_column`；MySQL 长文本用 `Text().with_variant(MEDIUMTEXT(), "mysql")`；时间默认 `default=utcnow`）：
   - `User`（表 `users`）：`id: Mapped[str]` PK `String(64)`；`api_key_encrypted: Mapped[bytes]` `LargeBinary`；`created_at`；`last_seen_at`；
   - `BrowserSession`（`browser_sessions`）：`token_hash: Mapped[str]` PK `String(64)`；`user_id: Mapped[str]` `ForeignKey("users.id", ondelete="CASCADE")`；`expires_at`；
   - `Conversation`（`conversations`）：`id: Mapped[str]` PK `String(36)`；`user_id` FK；`title: Mapped[str]` `String(255)` `default="新对话"`；`created_at`；`updated_at`；`__table_args__ = (Index("ix_conversations_user_updated", "user_id", "updated_at"),)`；
   - `Message`（`messages`）：`id: Mapped[str]` PK `String(36)`；`conversation_id` FK `ondelete="CASCADE"`；`role: Mapped[str]` `String(16)`；`content: Mapped[str]`；`reasoning_content: Mapped[str | None]` nullable；`meta: Mapped[dict | None]` `JSON` nullable；`created_at`；索引 `(conversation_id, created_at)`。
-- [ ] 修改 `backend/app/main.py` 的 lifespan：改用 `make_engine`/`make_sessionmaker`；若 `settings.database_url.startswith("sqlite")` 则在 lifespan 内 `async with engine.begin() as conn: await conn.run_sync(Base.metadata.create_all)`（用 `from app import models  # noqa: F401` 确保模型注册）。
-- [ ] **完成标准**：`uv run python -c "import app.models"` 无报错。
+- [x] 修改 `backend/app/main.py` 的 lifespan：改用 `make_engine`/`make_sessionmaker`；若 `settings.database_url.startswith("sqlite")` 则在 lifespan 内 `async with engine.begin() as conn: await conn.run_sync(Base.metadata.create_all)`（用 `from app import models  # noqa: F401` 确保模型注册）。
+- [x] **完成标准**：`uv run python -c "import app.models"` 无报错。
 
 ### B3-5 更新 conftest（`db_path`、`db_session`）
 - [ ] 在 `backend/tests/conftest.py` 增加：
