@@ -135,6 +135,7 @@ async def prepare_generation(
             data.web_search,
             history + [target_user],
             title=should_title,
+            timezone_name=settings.app_timezone,
         )
         await db.commit()
     except BaseException:

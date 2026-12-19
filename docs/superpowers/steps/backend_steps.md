@@ -592,7 +592,7 @@ def test_send_streams_events_persists_and_titles(client, fake_deepseek, db_path)
 （注：上例中 `title` 事件可能由 `delta.title` 产生；断言事件列表按实际实现——`title` 事件在 `done` 之前：若实现把 `title` 作为单独事件转发，事件序列应为 `[..., "title", "done"]`；测试按实现约定二选一但必须固定。**约定**：当 chunk 带 `delta.title` 时先发 `title` 事件再在结束时发 `done`；上面 `chunk(delta={"title":...}, finish="stop")` 同时携带 title 与 finish_reason，因此序列含 `"title"` → 断言写为 `["message_start","reasoning_delta","tool_event","content_delta","content_delta","title","done"]`。）
 
 - [x] 在 `test_messages.py` 补充以下 13 个用例（每个一个测试函数，名称按本列表）：
-  1. `test_thinking_flag_maps_to_body`：`thinking=False` → `fake.last_body["thinking"] == {"type":"disabled"}` 且无 `reasoning_effort`；`thinking=True` → `"enabled"` + `"high"`；`fake.last_body["stream"] is True`；`messages` 中无 `role=="system"`；
+  1. `test_thinking_flag_maps_to_body`：`thinking=False` → `fake.last_body["thinking"] == {"type":"disabled"}` 且无 `reasoning_effort`；`thinking=True` → `"enabled"` + `"high"`；`fake.last_body["stream"] is True`；`messages` 中仅有一条 `role=="system"` 消息（内容匹配 `当前日期：\d{4}-\d{2}-\d{2}`）；
   2. `test_title_fallback_first_20_chars`：首条消息最后 chunk 无 title → 会话 title == 用户内容（空白折叠）前 20 字符；再次发消息时 `fake.last_body` 无 `"title"` 键；
   3. `test_history_context_plain_vs_tools`：sqlite 预置会话含 user + assistant（`reasoning_content` 与 `meta.server_tool_calls`）→ `web_search=False` 时请求 `messages[1]` 无 `reasoning_content`/`server_tool_calls` 且无 `tools`；`web_search=True` 时两者都在且 `tools` 正确；`web_search=True, model="deepseek-v4-pro"` → 422 `web_search_unsupported` 且未调上游；
   4. `test_validation`：空 content → 422 `content_required`；32769 字符 → 422 `too_long`；32768 → 200；`model="deepseek-reasoner"` → 422 `invalid_model`；

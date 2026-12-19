@@ -89,6 +89,6 @@ main ──┬──────────────────────
 - 每用户同时仅 1 条生成中（进程内 `asyncio.Lock`）；冲突 409 `{"detail":"generation_in_progress","conversation_id":"<id>"}`。
 - 越权一律 404 `{"detail":"not_found"}`；未登录 401 `not_authenticated`。
 - SSE 事件仅：`message_start`、`reasoning_delta`、`tool_event`、`content_delta`、`title`、`done`、`error`；错误码仅：`invalid_key`、`insufficient_balance`、`rate_limited`、`context_length`、`upstream_error`。
-- 不传 system prompt；不做摘要/截断；前端 Markdown 输出必须经 DOMPurify 净化；引用下标按 Unicode 码点。
+- 除当前日期外不传其他 system prompt：每次请求在 `messages` 最前插入 `{"role":"system","content":"当前日期：YYYY-MM-DD"}`（按 `APP_TIMEZONE`，默认 `Asia/Shanghai`，动态计算、不落库）；不做摘要/截断；前端 Markdown 输出必须经 DOMPurify 净化；引用下标按 Unicode 码点。
 - 测试命令：后端 `cd backend && uv run pytest -q`；前端 `cd frontend && pnpm test && pnpm type-check && pnpm build`。
 - 「手动核对 / 手动联调」类步骤若因环境（无 MySQL、无真实 Key）无法完成：记录未核对项，**不要**在 steps 文档中打 `[x]`，并在 Task 总结中向用户说明，等待用户确认如何处理。
