@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from app import models  # noqa: F401  (ensure models are registered on Base.metadata)
 from app.config import Settings
 from app.db import Base, make_engine, make_sessionmaker
+from app.routers import conversations as conversations_router
 from app.routers import session as session_router
 
 
@@ -32,5 +33,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"status": "ok"}
 
     app.include_router(session_router.router)
+    app.include_router(conversations_router.router)
 
     return app

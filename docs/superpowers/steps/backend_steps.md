@@ -429,19 +429,19 @@ def fake_deepseek(monkeypatch):
   - `MessageItemsOut(BaseModel)`：`items: list[MessageOut]`。
 
 ### B5-4 实现 `app/routers/conversations.py`
-- [ ] 创建 `backend/app/routers/conversations.py`，`router = APIRouter(prefix="/api/conversations", tags=["conversations"])`：
+- [x] 创建 `backend/app/routers/conversations.py`，`router = APIRouter(prefix="/api/conversations", tags=["conversations"])`：
   - helper `async def get_owned(db: AsyncSession, user_id: str, cid: str) -> Conversation`：`conv = await db.get(Conversation, cid)`；`if conv is None or conv.user_id != user_id: raise HTTPException(404, "not_found")`；返回 conv；
   - `GET ""` → `select(Conversation).where(Conversation.user_id == user.id).order_by(Conversation.updated_at.desc(), Conversation.id.desc())` → `ConversationItemsOut(items=...)`；
   - `POST ""`（status_code=201）→ `count = await db.scalar(select(func.count()).select_from(Conversation).where(Conversation.user_id == user.id))`；`count >= settings.max_conversations` → `HTTPException(400, "too_many_conversations")`；`now = utcnow()`；`conv = Conversation(id=str(uuid4()), user_id=user.id, title="新对话", created_at=now, updated_at=now)`；`db.add(conv); await db.commit(); await db.refresh(conv)`；返回 `conv`；
   - `PATCH "/{cid}"`：`conv = await get_owned(...)`；`title = body.title.strip()`；`if not title or len(title) > 100: raise HTTPException(422, "invalid_title")`；`conv.title = title`；`conv.updated_at = utcnow()`；commit；返回 `conv`（注意：重命名本身是否应改 `updated_at`？**不改**——仅内容变化影响排序；实现为不改或改均可，测试不依赖，但请保持一致：本步骤约定**不改** `updated_at`）；
   - `DELETE "/{cid}"`（status_code=204）：`conv = await get_owned(...)`；`await db.execute(delete(Message).where(Message.conversation_id == cid))`；`await db.delete(conv); await db.commit()`；返回 `Response(status_code=204)`；
   - `GET "/{cid}/messages"`：`await get_owned(...)`；`select(Message).where(...).order_by(Message.created_at.asc(), Message.id.asc())` → `MessageItemsOut(items=...)`。
-- [ ] 修改 `backend/app/main.py` 挂载 `conversations_router`。
-- [ ] **完成标准**：`uv run pytest tests/test_conversations.py -q` 全部通过。
+- [x] 修改 `backend/app/main.py` 挂载 `conversations_router`。
+- [x] **完成标准**：`uv run pytest tests/test_conversations.py -q` 全部通过。
 
 ### B5-5 回归并提交
-- [ ] `uv run pytest -q` → 全绿。
-- [ ] `git add backend && git commit -m "feat(backend): conversation CRUD with ownership checks"`。
+- [x] `uv run pytest -q` → 全绿。
+- [x] `git add backend && git commit -m "feat(backend): conversation CRUD with ownership checks"`。
 
 ---
 
