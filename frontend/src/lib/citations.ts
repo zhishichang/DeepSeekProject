@@ -109,3 +109,42 @@ export function sourceCounts(events: ToolEvent[]): { searches: number; pages: nu
   }
   return { searches, pages }
 }
+
+type ToolCallItem = { index?: number; [key: string]: unknown }
+
+type ServerToolCallStep = {
+  index?: number
+  calls?: ToolCallItem[]
+  [key: string]: unknown
+}
+
+/**
+ * 把落库的 meta.server_tool_calls（官方 delta.server_tool_calls 原样）平铺成 call_completed 事件，
+ * 供刷新后恢复「来源卡片 + 搜索次数」展示。
+ */
+export function eventsFromServerToolCalls(serverToolCalls: unknown[]): ToolEvent[] {
+  const events: ToolEvent[] = []
+  if (!Array.isArray(serverToolCalls)) return events
+  serverToolCalls.forEach((rawStep, stepIdx) => {
+    const step = rawStep as ServerToolCallStep | null
+    if (!step || !Array.isArray(step.calls)) return
+    const stepNo = typeof step.index === 'number' ? step.index : stepIdx
+    step.calls.forEach((rawCall, callIdx) => {
+      const call = rawCall as ToolCallItem | null
+      if (!call) return
+      const ev: ToolEvent = {
+        type: 'call_completed',
+        step: stepNo,
+        call: typeof call.index === 'number' ? call.index : callIdx,
+        status: typeof call.status === 'string' ? call.status : 'success',
+      }
+      if (Array.isArray(call.sources)) ev.sources = call.sources as SourceItem[]
+      if (call.page && typeof call.page === 'object') {
+        const page = call.page as { url: string; title?: string }
+        if (typeof page.url === 'string') ev.page = { url: page.url, title: page.title }
+      }
+      events.push(ev)
+    })
+  })
+  return events
+}

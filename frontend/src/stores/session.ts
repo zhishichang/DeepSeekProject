@@ -50,7 +50,7 @@ export const useSessionStore = defineStore('session', {
       await apiLogout().catch(() => {})
       this.authenticated = false
       this.balance = null
-      useChatStore().conversations = []
+      useChatStore().reset()
     },
   },
 })
