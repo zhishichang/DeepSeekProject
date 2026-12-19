@@ -486,7 +486,7 @@ def fake_deepseek(monkeypatch):
 目标：`parse_upstream_line`、`encode_sse`、`normalize_error` 正确，覆盖思考/正文/标题/工具事件/引用/结束/错误。
 
 ### B7-1 写失败测试
-- [ ] 创建 `backend/tests/test_parser.py`：
+- [x] 创建 `backend/tests/test_parser.py`：
   - `parse_upstream_line('data: {"choices":[{"delta":{"reasoning_content":"思"}}]}')` → `reasoning == "思"`，其余字段为 None；
   - `data: {"choices":[{"delta":{"content":"你好"}}]}` → `content == "你好"`；
   - `data: {"choices":[{"delta":{"content":""}}]}` 与空行、`: keepalive`、`event: message` → 返回 None 或空 chunk（按接口：parse 返回 chunk 但 content 为 None 或返回 None 均可；测试断言 `chunk is None or chunk.content is None`）；
@@ -497,10 +497,10 @@ def fake_deepseek(monkeypatch):
   - 非 JSON 行 `data: not-json` → None；
   - `encode_sse({"type":"content_delta","text":"你好"}) == 'data: {"type": "content_delta", "text": "你好"}\n\n'.encode("utf-8")`；
   - `normalize_error` 参数化：`(401,"")→("invalid_key","API Key 无效，请重新填写")`；`(402,"")→("insufficient_balance","账户余额不足，请前往 DeepSeek 平台充值")`；`(429,"")→("rate_limited","请求过于频繁，请稍后再试")`；`(400,"This model's maximum context length is 1048576 tokens")→("context_length","对话太长，请新建会话")`；`(400,"Content Exists Risk")→("upstream_error","模型服务暂时不可用，请稍后再试")`；`(500,"")→upstream_error`；`(None,"...")→upstream_error`。
-- [ ] **完成标准**：文件已保存。
+- [x] **完成标准**：文件已保存。
 
 ### B7-2 确认失败
-- [ ] `uv run pytest tests/test_parser.py -q` → `app.chat.parser` 不存在。
+- [x] `uv run pytest tests/test_parser.py -q` → `app.chat.parser` 不存在。
 
 ### B7-3 实现 `app/chat/parser.py`
 - [ ] 创建 `backend/app/chat/parser.py`：
