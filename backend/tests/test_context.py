@@ -1,9 +1,11 @@
+from datetime import datetime, timezone
 from types import SimpleNamespace as NS
 
 from app.chat.context import (
     WEB_TOOLS,
     build_request_body,
     build_upstream_messages,
+    current_date,
     validate_send,
 )
 
@@ -79,6 +81,23 @@ def test_body_messages_respect_with_tools():
     a1 = _msg("assistant", "ans1", "think1", None)
     msgs = [_msg("user", "q1"), a1, _msg("user", "q2")]
     body_plain = build_request_body("deepseek-flash", False, False, msgs, title=False)
-    assert body_plain["messages"][1] == {"role": "assistant", "content": "ans1"}
+    assert body_plain["messages"][0]["role"] == "system"
+    assert body_plain["messages"][2] == {"role": "assistant", "content": "ans1"}
     body_tools = build_request_body("deepseek-flash", False, True, msgs, title=False)
-    assert body_tools["messages"][1]["reasoning_content"] == "think1"
+    assert body_tools["messages"][2]["reasoning_content"] == "think1"
+
+
+def test_body_injects_current_date_system_message():
+    now = datetime(2026, 12, 19, 4, 0, tzinfo=timezone.utc)
+    body = build_request_body(
+        "deepseek-flash", False, False, [_msg("user", "今天几月几日")], title=False, now=now
+    )
+    assert body["messages"][0] == {"role": "system", "content": "当前日期：2026-12-19"}
+    assert body["messages"][1] == {"role": "user", "content": "今天几月几日"}
+
+
+def test_current_date_follows_timezone_and_changes_with_clock():
+    # UTC 16:30 已是 Asia/Shanghai 次日 00:30；时间前进一天日期随之变化
+    assert current_date("Asia/Shanghai", datetime(2026, 12, 19, 16, 30, tzinfo=timezone.utc)) == "2026-12-20"
+    assert current_date("Asia/Shanghai", datetime(2026, 12, 20, 16, 30, tzinfo=timezone.utc)) == "2026-12-21"
+    assert current_date("UTC", datetime(2026, 12, 19, 16, 30, tzinfo=timezone.utc)) == "2026-12-19"

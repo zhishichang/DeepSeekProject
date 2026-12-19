@@ -1,3 +1,4 @@
+import re
 import asyncio
 import json
 import sqlite3
@@ -108,7 +109,9 @@ def test_thinking_flag_maps_to_body(client, fake_deepseek):
     assert fake_deepseek.last_body["thinking"] == {"type": "disabled"}
     assert "reasoning_effort" not in fake_deepseek.last_body
     assert fake_deepseek.last_body["stream"] is True
-    assert all(m["role"] != "system" for m in fake_deepseek.last_body["messages"])
+    system_msgs = [m for m in fake_deepseek.last_body["messages"] if m["role"] == "system"]
+    assert len(system_msgs) == 1
+    assert re.fullmatch(r"当前日期：\d{4}-\d{2}-\d{2}", system_msgs[0]["content"])
     post_msg(client, cid, content="q2", model="deepseek-flash", thinking=True)
     assert fake_deepseek.last_body["thinking"] == {"type": "enabled"}
     assert fake_deepseek.last_body["reasoning_effort"] == "high"
@@ -138,12 +141,13 @@ def test_history_context_plain_vs_tools(client, fake_deepseek, db_path):
     fake_deepseek.stream_lines = ok_stream()
     post_msg(client, cid, content="新问题", web_search=False)
     msgs = fake_deepseek.last_body["messages"]
+    assert msgs[0]["role"] == "system"
     assert "tools" not in fake_deepseek.last_body
-    assert msgs[1] == {"role": "assistant", "content": "旧回答"}
+    assert msgs[2] == {"role": "assistant", "content": "旧回答"}
     post_msg(client, cid, content="新问题2", web_search=True)
     msgs = fake_deepseek.last_body["messages"]
     assert fake_deepseek.last_body["tools"] == [{"type": "deepseek_web_search"}, {"type": "deepseek_read_url"}]
-    assert msgs[1]["reasoning_content"] == "旧思考" and msgs[1]["server_tool_calls"] == calls
+    assert msgs[2]["reasoning_content"] == "旧思考" and msgs[2]["server_tool_calls"] == calls
     before = fake_deepseek.last_body
     r = post_msg(client, cid, content="x", web_search=True, model="deepseek-v4-pro")
     assert r.status_code == 422 and r.json() == {"detail": "web_search_unsupported"}

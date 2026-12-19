@@ -1,6 +1,10 @@
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
 from app.models import Message
 
 ALLOWED_MODELS = ("deepseek-flash", "deepseek-v4-pro")
+DEFAULT_TIMEZONE = "Asia/Shanghai"
 DEFAULT_MODEL = "deepseek-flash"
 WEB_TOOLS = [{"type": "deepseek_web_search"}, {"type": "deepseek_read_url"}]
 
@@ -34,6 +38,19 @@ def build_upstream_messages(messages: list[Message], *, with_tools: bool) -> lis
     return out
 
 
+def current_date(tz_name: str = DEFAULT_TIMEZONE, now: datetime | None = None) -> str:
+    """返回指定时区下的当天日期 YYYY-MM-DD；每次请求动态计算，不写死。"""
+    try:
+        tz = ZoneInfo(tz_name)
+    except (ZoneInfoNotFoundError, ValueError):
+        tz = ZoneInfo(DEFAULT_TIMEZONE)
+    if now is None:
+        now = datetime.now(timezone.utc)
+    elif now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    return now.astimezone(tz).strftime("%Y-%m-%d")
+
+
 def build_request_body(
     model: str,
     thinking: bool,
@@ -41,11 +58,17 @@ def build_request_body(
     messages: list[Message],
     *,
     title: bool,
+    now: datetime | None = None,
+    timezone_name: str = DEFAULT_TIMEZONE,
 ) -> dict:
+    date = current_date(timezone_name, now)
     body: dict = {
         "model": model,
         "stream": True,
-        "messages": build_upstream_messages(messages, with_tools=web_search),
+        "messages": [
+            {"role": "system", "content": f"当前日期：{date}"},
+            *build_upstream_messages(messages, with_tools=web_search),
+        ],
         "thinking": {"type": "enabled"} if thinking else {"type": "disabled"},
     }
     if thinking:

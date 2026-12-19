@@ -150,7 +150,7 @@ FastAPI (uv, async)
 **上下文构造**
 - 取该会话全部消息（按时间）：user 消息 → `{role:"user", content}`；assistant 消息 → `{role:"assistant", content, reasoning_content?}`（仅当本次请求带 `tools` 时包含 reasoning_content）。
 - 跳过 meta 标记 `interrupted: true` 的 assistant 消息（不把半截回答回传）。
-- 不传 system prompt（保持官方默认）；不做自动摘要/截断——上下文超过模型窗口时 DeepSeek 返回错误，归一化为 `context_length`，前端中文提示「对话太长，请新建会话」。
+- 除当前日期外不传其他 system prompt：每次请求在 `messages` 最前插入一条 `{"role":"system","content":"当前日期：YYYY-MM-DD"}`（按 `APP_TIMEZONE`（默认 `Asia/Shanghai`）动态计算当天日期，不写死、不落库）；不做自动摘要/截断——上下文超过模型窗口时 DeepSeek 返回错误，归一化为 `context_length`，前端中文提示「对话太长，请新建会话」。
 - 单条用户输入上限 32k 字符，超限返回 422。
 
 参数映射：
@@ -174,7 +174,7 @@ FastAPI (uv, async)
 
 - 本地开发：`uv run uvicorn` + `vite dev`（代理 `/api`）；MySQL 用本机或 docker。
 - 上线：Nginx 同域名，`/` 指向前端 `dist`，`/api/` 反代 FastAPI，对 `/api/conversations/*/messages` 关闭 `proxy_buffering`、延长 `proxy_read_timeout` 以保 SSE。
-- 环境变量：`DATABASE_URL`、`APP_MASTER_KEY`、`DEEPSEEK_BASE_URL`。
+- 环境变量：`DATABASE_URL`、`APP_MASTER_KEY`、`DEEPSEEK_BASE_URL`、`APP_TIMEZONE`（默认 `Asia/Shanghai`）。
 - 基础防护：消息长度上限 32k 字符、会话数量上限、每用户全局并发 1 条生成（多 worker 时用 MySQL 行锁或 Redis 实现）、慢查询日志不含 Key、请求日志脱敏。
 - 测试：后端 pytest（身份/Key 校验 mock、会话 CRUD、SSE 事件归一化、归属校验、加密往返）；前端 vitest 对 SSE 解析与码点切片做单测。
 

@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     app_master_key: str = ""
     deepseek_base_url: str = "https://api.deepseek.com"
     cookie_secure: bool = False
+    app_timezone: str = "Asia/Shanghai"
     session_ttl_days: int = 30
     max_conversations: int = 200
     user_message_limit: int = 32768
