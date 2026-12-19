@@ -20,14 +20,14 @@
 目标：uv 工程可运行、`GET /api/health` 通过测试、docker-compose MySQL 就绪、README 含本地启动步骤。
 
 ### B1-1 提交文档基线
-- [ ] （仓库根）`git add docs && git commit -m "docs: design spec and task lists"`。**完成标准**：提交成功（若 docs 无变更可跳过）。
+- [x] （仓库根）`git add docs && git commit -m "docs: design spec and task lists"`。**完成标准**：提交成功（若 docs 无变更可跳过）。
 
 ### B1-2 初始化 uv 后端工程
-- [ ] （仓库根）`mkdir -p backend/app backend/tests`
-- [ ] `cd backend && uv init --bare --python 3.12 --name deepseek-chat-backend`
-- [ ] `uv add fastapi "uvicorn[standard]" sqlalchemy aiomysql pymysql alembic httpx cryptography pydantic-settings`
-- [ ] `uv add --dev pytest pytest-asyncio aiosqlite`
-- [ ] 在 `backend/pyproject.toml` 加：
+- [x] （仓库根）`mkdir -p backend/app backend/tests`
+- [x] `cd backend && uv init --bare --python 3.12 --name deepseek-chat-backend`
+- [x] `uv add fastapi "uvicorn[standard]" sqlalchemy aiomysql pymysql alembic httpx cryptography pydantic-settings`
+- [x] `uv add --dev pytest pytest-asyncio aiosqlite`
+- [x] 在 `backend/pyproject.toml` 加：
 
 ```toml
 [tool.pytest.ini_options]
@@ -35,11 +35,11 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 ```
 
-- [ ] 创建空文件 `backend/app/__init__.py`、`backend/tests/__init__.py`。
-- [ ] **完成标准**：`uv run python -c "import fastapi, sqlalchemy, httpx, cryptography, pydantic_settings; print('ok')"` 输出 `ok`。
+- [x] 创建空文件 `backend/app/__init__.py`、`backend/tests/__init__.py`。
+- [x] **完成标准**：`uv run python -c "import fastapi, sqlalchemy, httpx, cryptography, pydantic_settings; print('ok')"` 输出 `ok`。
 
 ### B1-3 写健康检查失败测试与 conftest
-- [ ] 创建 `backend/tests/conftest.py`：
+- [x] 创建 `backend/tests/conftest.py`：
 
 ```python
 import base64
@@ -64,7 +64,7 @@ def client(app_settings):
         yield c
 ```
 
-- [ ] 创建 `backend/tests/test_health.py`：
+- [x] 创建 `backend/tests/test_health.py`：
 
 ```python
 def test_health(client):
@@ -72,13 +72,13 @@ def test_health(client):
     assert r.status_code == 200 and r.json() == {"status": "ok"}
 ```
 
-- [ ] **完成标准**：两个文件已保存。
+- [x] **完成标准**：两个文件已保存。
 
 ### B1-4 确认失败
-- [ ] 运行：`uv run pytest -q`。**完成标准**：失败，原因是 `app.config` 或 `app.main` 不存在。
+- [x] 运行：`uv run pytest -q`。**完成标准**：失败，原因是 `app.config` 或 `app.main` 不存在。
 
 ### B1-5 实现 `app/config.py`
-- [ ] 创建 `backend/app/config.py`：`class Settings(BaseSettings)`，`model_config = SettingsConfigDict(env_file=".env", extra="ignore")`，字段与默认值：
+- [x] 创建 `backend/app/config.py`：`class Settings(BaseSettings)`，`model_config = SettingsConfigDict(env_file=".env", extra="ignore")`，字段与默认值：
   - `database_url: str = "mysql+aiomysql://root:root@127.0.0.1:3307/deepseek_chat"`
   - `app_master_key: str = ""`
   - `deepseek_base_url: str = "https://api.deepseek.com"`
@@ -86,16 +86,16 @@ def test_health(client):
   - `session_ttl_days: int = 30`
   - `max_conversations: int = 200`
   - `user_message_limit: int = 32768`
-- [ ] **完成标准**：文件已保存。
+- [x] **完成标准**：文件已保存。
 
 ### B1-6 实现 `app/main.py`
-- [ ] 创建 `backend/app/main.py`：
+- [x] 创建 `backend/app/main.py`：
   - `def create_app(settings: Settings | None = None) -> FastAPI`：`settings = settings or Settings()`；`lifespan`（`@asynccontextmanager`）中 `engine = create_async_engine(settings.database_url, ...)`（mysql 时 `pool_pre_ping=True, pool_recycle=3600`）、`sessionmaker = async_sessionmaker(engine, expire_on_commit=False)`；`app.state.settings = settings`、`app.state.engine = engine`、`app.state.sessionmaker = sessionmaker`；yield 后 `await engine.dispose()`；`app = FastAPI(lifespan=lifespan)`；
   - `@app.get("/api/health")` → `{"status": "ok"}`。
-- [ ] 运行：`uv run pytest -q`。**完成标准**：1 passed。
+- [x] 运行：`uv run pytest -q`。**完成标准**：1 passed。
 
 ### B1-7 创建 docker-compose、.gitignore、.env.example、README
-- [ ] `docker-compose.yml`（仓库根）：
+- [x] `docker-compose.yml`（仓库根）：
 
 ```yaml
 services:
@@ -108,8 +108,8 @@ services:
     command: --default-authentication-plugin=mysql_native_password --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
 ```
 
-- [ ] `.gitignore`（仓库根）：`node_modules/`、`dist/`、`.venv/`、`__pycache__/`、`.env`、`*.pyc`、`.pytest_cache/`、`.coverage`。
-- [ ] `backend/.env.example`：
+- [x] `.gitignore`（仓库根）：`node_modules/`、`dist/`、`.venv/`、`__pycache__/`、`.env`、`*.pyc`、`.pytest_cache/`、`.coverage`。
+- [x] `backend/.env.example`：
   ```
   DATABASE_URL=mysql+aiomysql://root:root@127.0.0.1:3307/deepseek_chat
   APP_MASTER_KEY=<base64 32字节>
@@ -117,12 +117,12 @@ services:
   DEEPSEEK_BASE_URL=https://api.deepseek.com
   ```
   注释写明生成命令：`python3 -c "import os,base64;print(base64.b64encode(os.urandom(32)).decode())"`。
-- [ ] `README.md`（仓库根）写「本地开发」：`docker compose up -d mysql`；后端 `cp .env.example .env`（填 APP_MASTER_KEY）、`uv sync`、`uv run alembic upgrade head`、`uv run uvicorn app.main:app --reload --port 8000`；前端 `cd frontend && pnpm install && pnpm dev`。
-- [ ] **完成标准**：文件已保存；`docker compose up -d mysql && sleep 8 && docker compose ps` 显示 mysql 处于 running/healthy。
+- [x] `README.md`（仓库根）写「本地开发」：`docker compose up -d mysql`；后端 `cp .env.example .env`（填 APP_MASTER_KEY）、`uv sync`、`uv run alembic upgrade head`、`uv run uvicorn app.main:app --reload --port 8000`；前端 `cd frontend && pnpm install && pnpm dev`。
+- [x] **完成标准**：文件已保存；`docker compose up -d mysql && sleep 8 && docker compose ps` 显示 mysql 处于 running/healthy。
 
 ### B1-8 验证并提交
-- [ ] `uv run pytest -q` → 1 passed。
-- [ ] （仓库根）`git status` 检查无 `.env`/`.venv` 被跟踪；`git add -A && git commit -m "chore(backend): repo skeleton, config and health check"`。**完成标准**：提交成功。
+- [x] `uv run pytest -q` → 1 passed。
+- [x] （仓库根）`git status` 检查无 `.env`/`.venv` 被跟踪；`git add -A && git commit -m "chore(backend): repo skeleton, config and health check"`。**完成标准**：提交成功。
 
 ---
 
