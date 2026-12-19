@@ -10,8 +10,8 @@
 
 ## 前置检查（开始 F1 之前）
 
-- [ ] **P1** 确认环境：`node -v`（≥ 20）、`pnpm -v`、`git status` 干净或有未提交改动已知。**完成标准**：命令有输出、知道当前仓库状态。
-- [ ] **P2** 确认后端可用性（可选）：`curl -s http://127.0.0.1:8000/api/health` 返回 `{"status":"ok"}`。若后端尚未实现，F1–F4 的自动化测试与构建仍可完成，只有「手动联调」步骤需要后端。
+- [x] **P1** 确认环境：`node -v`（≥ 20）、`pnpm -v`、`git status` 干净或有未提交改动已知。**完成标准**：命令有输出、知道当前仓库状态。
+- [x] **P2** 确认后端可用性（可选）：`curl -s http://127.0.0.1:8000/api/health` 返回 `{"status":"ok"}`。若后端尚未实现，F1–F4 的自动化测试与构建仍可完成，只有「手动联调」步骤需要后端。
 
 ---
 
@@ -20,26 +20,26 @@
 目标：一个能 `pnpm test` / `pnpm type-check` / `pnpm build` 的 Vue3+TS+Tailwind v4 工程，含与后端对齐的类型、`api()` 封装、`streamSse()` 解析器、路由。
 
 ### F1-1 创建 Vite 工程
-- [ ] 在 `frontend/` 目录执行 `pnpm create vite@latest . --template vue-ts`（目录为空时执行；若已有文件先确认）。**完成标准**：生成 `package.json`、`vite.config.ts`、`tsconfig*.json`、`index.html`、`src/`。
-- [ ] 执行 `pnpm install`。**完成标准**：退出码 0。
+- [x] 在 `frontend/` 目录执行 `pnpm create vite@latest . --template vue-ts`（目录为空时执行；若已有文件先确认）。**完成标准**：生成 `package.json`、`vite.config.ts`、`tsconfig*.json`、`index.html`、`src/`。
+- [x] 执行 `pnpm install`。**完成标准**：退出码 0。
 
 ### F1-2 安装依赖
-- [ ] 运行：`pnpm add vue-router pinia marked highlight.js katex dompurify lucide-vue-next`
-- [ ] 运行：`pnpm add -D tailwindcss @tailwindcss/vite vitest @vue/test-utils jsdom`
-- [ ] **完成标准**：`package.json` 中出现上述依赖；`pnpm ls vue-router pinia marked highlight.js katex dompurify lucide-vue-next tailwindcss @tailwindcss/vite vitest @vue/test-utils jsdom` 无缺失。
+- [x] 运行：`pnpm add vue-router pinia marked highlight.js katex dompurify lucide-vue-next`
+- [x] 运行：`pnpm add -D tailwindcss @tailwindcss/vite vitest @vue/test-utils jsdom`
+- [x] **完成标准**：`package.json` 中出现上述依赖；`pnpm ls vue-router pinia marked highlight.js katex dompurify lucide-vue-next tailwindcss @tailwindcss/vite vitest @vue/test-utils jsdom` 无缺失。
 
 ### F1-3 配置 Vite（Tailwind v4 插件、别名、代理、vitest）
-- [ ] 改写 `frontend/vite.config.ts`：
+- [x] 改写 `frontend/vite.config.ts`：
   - 从 `vitest/config` 导入 `defineConfig`；
   - `plugins: [vue(), tailwindcss()]`（`import tailwindcss from '@tailwindcss/vite'`）；
   - `resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } }`；
   - `server: { port: 5173, proxy: { '/api': 'http://127.0.0.1:8000' } }`；
   - `test: { environment: 'jsdom' }`。
-- [ ] **完成标准**：`pnpm type-check`（或 `pnpm exec vue-tsc --noEmit`）通过。
+- [x] **完成标准**：`pnpm type-check`（或 `pnpm exec vue-tsc --noEmit`）通过。
 
 ### F1-4 配置 scripts 与样式
-- [ ] `package.json` 的 `scripts` 增加：`"test": "vitest run"`、`"type-check": "vue-tsc --noEmit"`（保留原有 `dev`/`build`/`preview`）。
-- [ ] 改写 `frontend/src/style.css`（替换脚手架默认内容）：
+- [x] `package.json` 的 `scripts` 增加：`"test": "vitest run"`、`"type-check": "vue-tsc --noEmit"`（保留原有 `dev`/`build`/`preview`）。
+- [x] 改写 `frontend/src/style.css`（替换脚手架默认内容）：
 
 ```css
 @import "tailwindcss";
@@ -47,30 +47,30 @@
 @import "highlight.js/styles/github.css";
 ```
 
-- [ ] **完成标准**：`style.css` 只有这三行导入。
+- [x] **完成标准**：`style.css` 只有这三行导入。
 
 ### F1-5 写入共享类型
-- [ ] 创建 `frontend/src/types.ts`，内容与前端计划文档「共享类型」代码块**逐字一致**（`ModelId`、`ErrorCode`、`Balance`、`SessionInfo`、`Conversation`、`Citation`、`SourceItem`、`MessageMeta`、`Message`、`ToolEvent`、`SseEvent`）。
-- [ ] **完成标准**：`pnpm type-check` 通过；`SseEvent` 的 7 种 `type` 与后端契约一致。
+- [x] 创建 `frontend/src/types.ts`，内容与前端计划文档「共享类型」代码块**逐字一致**（`ModelId`、`ErrorCode`、`Balance`、`SessionInfo`、`Conversation`、`Citation`、`SourceItem`、`MessageMeta`、`Message`、`ToolEvent`、`SseEvent`）。
+- [x] **完成标准**：`pnpm type-check` 通过；`SseEvent` 的 7 种 `type` 与后端契约一致。
 
 ### F1-6 写 SSE 解析器的失败测试
-- [ ] 创建 `frontend/src/__tests__/sse.spec.ts`，包含以下 3 个用例：
+- [x] 创建 `frontend/src/__tests__/sse.spec.ts`，包含以下 3 个用例：
   1. `流式解析：跨 chunk 的中文与 done 事件`：stub `globalThis.fetch` 返回 `new Response(new ReadableStream({start(c){ c.enqueue(enc.encode('data: {"type":"reasoning_delta","text":"思')) ; c.enqueue(enc.encode('考"}\n\ndata: {"type":"done","finish_reason":"stop","interrupted":false,"annotations":[],"title":null,"message_id":"m1"}\n\n')); c.close() }}), {status:200})`；调用 `streamSse('/conversations/c1/messages', {}, handler)`；断言收到的 `events.length === 2`，`events[0]` 为 `{type:'reasoning_delta', text:'思考'}`，`events[1].type === 'done'`。
   2. `非 2xx：409 抛 SseHttpError 带 conversationId`：stub 返回 `new Response(JSON.stringify({detail:'generation_in_progress', conversation_id:'c1'}), {status:409})`；断言 `onError` 收到 `SseHttpError`，`status===409`、`detail==='generation_in_progress'`、`conversationId==='c1'`。
   3. `abort：静默，不调 onError`：用已 `abort()` 的 `AbortController`（或让 stub fetch 抛 `new DOMException('Aborted','AbortError')`）；断言 `onError` 未被调用。
-- [ ] **完成标准**：文件已保存。
+- [x] **完成标准**：文件已保存。
 
 ### F1-7 确认测试失败
-- [ ] 运行：`pnpm test`。**完成标准**：报错提示 `sse.ts` 模块不存在（或 `streamSse` 未定义）——这是预期的失败。
+- [x] 运行：`pnpm test`。**完成标准**：报错提示 `sse.ts` 模块不存在（或 `streamSse` 未定义）——这是预期的失败。
 
 ### F1-8 实现 `http.ts`
-- [ ] 创建 `frontend/src/api/http.ts`：
+- [x] 创建 `frontend/src/api/http.ts`：
   - `export class ApiError extends Error { status: number; detail: string }`（构造时设置 `this.status`、`this.detail`、`this.name='ApiError'`）；
   - `export async function api<T>(path: string, init?: RequestInit): Promise<T>`：`fetch('/api' + path, { credentials: 'same-origin', headers: { 'Content-Type': 'application/json', ...init?.headers }, ...init })`；若 `res.status === 204` 返回 `undefined as T`；若 `!res.ok` 读取 JSON 的 `detail`（解析失败用 `res.statusText`）抛 `new ApiError(res.status, detail)`；否则返回 `res.json()`。
-- [ ] **完成标准**：`pnpm type-check` 通过。
+- [x] **完成标准**：`pnpm type-check` 通过。
 
 ### F1-9 实现 `sse.ts`
-- [ ] 创建 `frontend/src/api/sse.ts`：
+- [x] 创建 `frontend/src/api/sse.ts`：
   - `export class SseHttpError extends Error { status: number; detail: string; conversationId?: string }`；
   - `export interface SseHandler { onEvent(e: SseEvent): void; onError?(err: unknown): void }`；
   - `export async function streamSse(path: string, body: unknown, handler: SseHandler, signal?: AbortSignal): Promise<void>`：
@@ -78,14 +78,14 @@
     - `!res.ok` → 尝试 `await res.json()`，构造 `new SseHttpError(status, json.detail ?? res.statusText, json.conversation_id)` 并 `handler.onError?.(err)`，`return`；
     - 否则 `const reader = res.body!.getReader()`、`const decoder = new TextDecoder()`、`let buffer = ''`；循环 `reader.read()`：`buffer += decoder.decode(value, { stream: true })`；按 `'\n'` 切行，保留最后未完成的一段在 `buffer` 中；对每个 `line.startsWith('data:')` 的完整行执行 `handler.onEvent(JSON.parse(line.slice(5).trim()) as SseEvent)`；`done` 时把 `buffer` 剩余再处理一次后退出；
     - `catch (err)`：若 `err instanceof DOMException && err.name === 'AbortError'` 则静默返回；否则 `handler.onError?.(err)`。
-- [ ] **完成标准**：`pnpm type-check` 通过。
+- [x] **完成标准**：`pnpm type-check` 通过。
 
 ### F1-10 确认 SSE 测试通过
-- [ ] 运行：`pnpm test`。**完成标准**：3 passed。
+- [x] 运行：`pnpm test`。**完成标准**：3 passed。
 
 ### F1-11 实现 `session.ts`、`conversations.ts`、`router.ts`
-- [ ] 创建 `frontend/src/api/session.ts`：`getSession()` → `api<SessionInfo>('/session')`；`login(apiKey)` → `api<SessionInfo>('/session', {method:'POST', body: JSON.stringify({api_key: apiKey})})`；`logout()` → `api<void>('/session', {method:'DELETE'})`。
-- [ ] 创建 `frontend/src/api/conversations.ts`：
+- [x] 创建 `frontend/src/api/session.ts`：`getSession()` → `api<SessionInfo>('/session')`；`login(apiKey)` → `api<SessionInfo>('/session', {method:'POST', body: JSON.stringify({api_key: apiKey})})`；`logout()` → `api<void>('/session', {method:'DELETE'})`。
+- [x] 创建 `frontend/src/api/conversations.ts`：
   - `listConversations()` → `api<{items: Conversation[]}>('/conversations').then(r => r.items)`；
   - `createConversation()` → `api<Conversation>('/conversations', {method:'POST'})`；
   - `renameConversation(id, title)` → `api<Conversation>(\`/conversations/${id}\`, {method:'PATCH', body: JSON.stringify({title})})`；
@@ -93,17 +93,17 @@
   - `getMessages(id)` → `api<{items: Message[]}>(\`/conversations/${id}/messages\`).then(r => r.items)`；
   - `export interface SendBody { content: string; model: ModelId; thinking: boolean; web_search: boolean }`；`sendMessage(id, body: SendBody, handler: SseHandler, signal?: AbortSignal)` → `streamSse(\`/conversations/${id}/messages\`, body, handler, signal)`；
   - `export interface RegenerateBody { model: ModelId; thinking: boolean; web_search: boolean }`；`regenerate(id, body: RegenerateBody, handler, signal?)` → `streamSse(\`/conversations/${id}/messages\`, {...body, regenerate: true}, handler, signal)`。
-- [ ] 创建 `frontend/src/router.ts`：`createRouter({ history: createWebHistory(), routes: [{path:'/', component: HomePlaceholder}, {path:'/c/:id', component: ChatPlaceholder}] })`，两个占位组件内联定义（`{ template: '<div>Home</div>' }`、`{ template: '<div>Chat</div>' }`），F2 换成实际页面。
-- [ ] **完成标准**：`pnpm type-check` 通过。
+- [x] 创建 `frontend/src/router.ts`：`createRouter({ history: createWebHistory(), routes: [{path:'/', component: HomePlaceholder}, {path:'/c/:id', component: ChatPlaceholder}] })`，两个占位组件内联定义（`{ template: '<div>Home</div>' }`、`{ template: '<div>Chat</div>' }`），F2 换成实际页面。
+- [x] **完成标准**：`pnpm type-check` 通过。
 
 ### F1-12 接入 `main.ts` 与 `App.vue`
-- [ ] `frontend/src/main.ts`：`createApp(App).use(createPinia()).use(router).mount('#app')`，引入 `./style.css`。
-- [ ] `frontend/src/App.vue`：`<template><router-view /></template>`，不含脚手架示例内容。
-- [ ] **完成标准**：`pnpm build` 成功。
+- [x] `frontend/src/main.ts`：`createApp(App).use(createPinia()).use(router).mount('#app')`，引入 `./style.css`。
+- [x] `frontend/src/App.vue`：`<template><router-view /></template>`，不含脚手架示例内容。
+- [x] **完成标准**：`pnpm build` 成功。
 
 ### F1-13 全量验证并提交
-- [ ] 运行：`pnpm test && pnpm type-check && pnpm build`。**完成标准**：3 passed、类型检查通过、构建成功。
-- [ ] （仓库根）`git add frontend && git commit -m "feat(frontend): scaffold, api client, SSE reader and router"`。**完成标准**：提交成功。
+- [x] 运行：`pnpm test && pnpm type-check && pnpm build`。**完成标准**：3 passed、类型检查通过、构建成功。
+- [x] （仓库根）`git add frontend && git commit -m "feat(frontend): scaffold, api client, SSE reader and router"`。**完成标准**：提交成功。
 
 ---
 
