@@ -131,7 +131,7 @@ services:
 目标：`hash_key` / `encrypt_key` / `decrypt_key` / `new_token` 与 `Settings.master_key_bytes()`，全部有测试。
 
 ### B2-1 写失败测试
-- [ ] 创建 `backend/tests/test_security.py`：
+- [x] 创建 `backend/tests/test_security.py`：
 
 ```python
 import base64, os, pytest
@@ -161,13 +161,13 @@ def test_master_key_bytes_rejects_bad_length():
     with pytest.raises(ValueError): s.master_key_bytes()
 ```
 
-- [ ] **完成标准**：文件已保存。
+- [x] **完成标准**：文件已保存。
 
 ### B2-2 确认失败
-- [ ] `uv run pytest tests/test_security.py -q`。**完成标准**：`ModuleNotFoundError: No module named 'app.security'`。
+- [x] `uv run pytest tests/test_security.py -q`。**完成标准**：`ModuleNotFoundError: No module named 'app.security'`。
 
 ### B2-3 给 `Settings` 加 `master_key_bytes`
-- [ ] 在 `backend/app/config.py` 的 `Settings` 中加方法：
+- [x] 在 `backend/app/config.py` 的 `Settings` 中加方法：
 
 ```python
 def master_key_bytes(self) -> bytes:
@@ -178,15 +178,15 @@ def master_key_bytes(self) -> bytes:
 ```
 
 ### B2-4 实现 `app/security.py`
-- [ ] 创建 `backend/app/security.py`：
+- [x] 创建 `backend/app/security.py`：
   - `hash_key(s: str) -> str`：`hashlib.sha256(s.encode()).hexdigest()`；
   - `encrypt_key(plaintext: str, master_key: bytes) -> bytes`：`nonce = os.urandom(12)`；`ct = AESGCM(master_key).encrypt(nonce, plaintext.encode(), None)`；返回 `nonce + ct`（ct 含 16 字节 tag）；
   - `decrypt_key(blob: bytes, master_key: bytes) -> str`：`nonce, ct = blob[:12], blob[12:]`；`AESGCM(master_key).decrypt(nonce, ct, None).decode()`；
   - `new_token() -> str`：`secrets.token_urlsafe(32)`。
-- [ ] **完成标准**：`uv run pytest tests/test_security.py -q` → 5 passed。
+- [x] **完成标准**：`uv run pytest tests/test_security.py -q` → 5 passed。
 
 ### B2-5 提交
-- [ ] `git add backend && git commit -m "feat(backend): key hashing, AES-GCM encryption, session tokens"`。**完成标准**：提交成功。
+- [x] `git add backend && git commit -m "feat(backend): key hashing, AES-GCM encryption, session tokens"`。**完成标准**：提交成功。
 
 ---
 

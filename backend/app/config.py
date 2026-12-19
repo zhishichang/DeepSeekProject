@@ -1,3 +1,5 @@
+import base64
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,3 +13,9 @@ class Settings(BaseSettings):
     session_ttl_days: int = 30
     max_conversations: int = 200
     user_message_limit: int = 32768
+
+    def master_key_bytes(self) -> bytes:
+        raw = base64.b64decode(self.app_master_key)
+        if len(raw) != 32:
+            raise ValueError("APP_MASTER_KEY 必须是 32 字节的 base64")
+        return raw
