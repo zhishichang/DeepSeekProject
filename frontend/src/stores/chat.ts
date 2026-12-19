@@ -9,6 +9,7 @@ import {
   sendMessage,
 } from '../api/conversations'
 import { SseHttpError, type SseHandler } from '../api/sse'
+import { flattenToolEvent, toolEventsToServerToolCalls } from '../lib/citations'
 import { router } from '../router'
 import type {
   Citation,
@@ -180,9 +181,11 @@ export const useChatStore = defineStore('chat', {
         case 'content_delta':
           if (live) live.content += e.text
           break
-        case 'tool_event':
-          live?.toolEvents.push(e.event)
+        case 'tool_event': {
+          const ev = flattenToolEvent(e.event)
+          if (ev) live?.toolEvents.push(ev)
           break
+        }
         case 'title': {
           if (live) live.title = e.title
           const conv = this.conversations.find((c) => c.id === this.conversationId)
@@ -201,7 +204,7 @@ export const useChatStore = defineStore('chat', {
               finish_reason: e.finish_reason,
               interrupted: e.interrupted,
               annotations: e.annotations,
-              server_tool_calls: [],
+              server_tool_calls: toolEventsToServerToolCalls(live?.toolEvents ?? []),
             }
           }
           if (e.title) {

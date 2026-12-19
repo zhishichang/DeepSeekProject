@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { sourceCounts } from '../lib/citations'
+import { flattenToolEvent, sourceCounts } from '../lib/citations'
 import type { SourceItem, ToolEvent } from '../types'
 
 const props = defineProps<{
@@ -9,13 +9,21 @@ const props = defineProps<{
   streaming: boolean
 }>()
 
-const counts = computed(() => sourceCounts(props.events))
+const flatEvents = computed(() =>
+  props.events.map((e) => flattenToolEvent(e)).filter((e): e is ToolEvent => e !== null),
+)
+const counts = computed(() => sourceCounts(flatEvents.value))
+
+function isRealSearchOrRead(ev: ToolEvent): boolean {
+  return ev.action?.type === 'search' || ev.action?.type === 'read_link' || ev.action?.type === 'open_page'
+}
 
 const pending = computed<ToolEvent | null>(() => {
-  for (let i = props.events.length - 1; i >= 0; i--) {
-    const ev = props.events[i]
-    if (ev.type !== 'call_started') continue
-    const completed = props.events
+  const events = flatEvents.value
+  for (let i = events.length - 1; i >= 0; i--) {
+    const ev = events[i]
+    if (ev.type !== 'call_started' || !isRealSearchOrRead(ev)) continue
+    const completed = events
       .slice(i + 1)
       .some(
         (e) =>
