@@ -112,58 +112,58 @@
 目标：打开网页未登录时看到 Key 输入页；输入有效 Key 后进入主界面并显示余额；侧边栏能新建/重命名/删除会话；「更换 API Key」能回到 Key 输入页。
 
 ### F2-1 实现 `stores/session.ts`
-- [ ] 创建 `frontend/src/stores/session.ts`，`defineStore('session', ...)`：
+- [x] 创建 `frontend/src/stores/session.ts`，`defineStore('session', ...)`：
   - state：`authenticated: boolean | null = null`、`balance: Balance[] | null = null`、`error: string | null = null`、`loading = false`；
   - `fetchSession()`：try `const s = await getSession(); this.authenticated = s.authenticated; this.balance = s.balance`；catch 网络错误 → `this.authenticated = false`；
   - `login(apiKey: string): Promise<boolean>`：`this.error = null; this.loading = true`；try `const s = await login(apiKey); this.authenticated = s.authenticated; this.balance = s.balance; return true`；catch `ApiError e`：`e.status === 400 && e.detail === 'invalid_key'` → `this.error = 'API Key 无效，请检查后重试'`；`e.detail === 'invalid_key_format'` → `'请输入有效的 API Key'`；其他 → `'服务暂时不可用，请稍后重试'`；`return false`；finally `this.loading = false`；
   - `logout()`：`await apiLogout().catch(() => {})`；`this.authenticated = false; this.balance = null`；并重置 chat store（`useChatStore().reset()`，F4 实现 `reset()`；本任务先写 `useChatStore().conversations = []`）。
-- [ ] **完成标准**：`pnpm type-check` 通过。
+- [x] **完成标准**：`pnpm type-check` 通过。
 
 ### F2-2 实现 `stores/chat.ts` 的会话列表部分
-- [ ] 创建 `frontend/src/stores/chat.ts`，`defineStore('chat', ...)`：
+- [x] 创建 `frontend/src/stores/chat.ts`，`defineStore('chat', ...)`：
   - state：`conversations: Conversation[] = []`；
   - `loadConversations()`：`this.conversations = await listConversations()`（失败静默保留旧值）；
   - `createConversation(): Promise<Conversation>`：POST 后 `this.conversations.unshift(c)` 并返回；
   - `renameConversation(id, title)`：PATCH 后把列表中对应项 `title`/`updated_at` 更新为返回值；
   - `deleteConversation(id)`：DELETE 后从列表移除，若 `this.conversationId === id` 则清空当前会话状态（`clearConversation()` 方法：`conversationId = null; messages = []`，本任务先定义 `conversationId: string | null = null`、`messages: Message[] = []`）。
-- [ ] **完成标准**：`pnpm type-check` 通过。
+- [x] **完成标准**：`pnpm type-check` 通过。
 
 ### F2-3 实现 `KeyGate.vue`
-- [ ] 创建 `frontend/src/components/KeyGate.vue`：
+- [x] 创建 `frontend/src/components/KeyGate.vue`：
   - 全屏居中卡片（`min-h-screen flex items-center justify-center bg-gray-50 p-4`，卡片 `w-full max-w-md rounded-2xl bg-white p-8 shadow`）；
   - 标题「DeepSeek 聊天助手」；`<input :type="show ? 'text' : 'password'" v-model="key" @keyup.enter="submit" placeholder="sk-..." autocomplete="off" />` + 眼睛图标按钮切换 `show`；
   - 说明文字：「仅用于代你调用 DeepSeek API，加密保存在服务器，可随时更换。」；链接 `<a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">获取 DeepSeek API Key</a>`；
   - 按钮「开始使用」：`:disabled="session.loading || !key.trim()"`，点击 `submit()` → `const ok = await session.login(key.trim()); if (ok) emit('done')`；
   - `session.error` 非空时红字显示。
-- [ ] **完成标准**：组件模板、逻辑完整，`pnpm type-check` 通过。
+- [x] **完成标准**：组件模板、逻辑完整，`pnpm type-check` 通过。
 
 ### F2-4 实现 `Sidebar.vue`
-- [ ] 创建 `frontend/src/components/Sidebar.vue`：
+- [x] 创建 `frontend/src/components/Sidebar.vue`：
   - props：`conversations: Conversation[]`、`activeId?: string | null`、`balance: Balance[] | null`；
   - emits：`new`、`rename(id: string, title: string)`、`delete(id: string)`、`change-key`；
   - 顶部按钮「新建对话」（`Plus` 图标，点击 emit `new`）；
   - 会话列表 `<ul>`：每项 `router-link`（或 `<a>` + click 触发导航）到 `/c/${c.id}`，`:class` 当前项 `activeId === c.id` 时高亮；每项 hover 显示 `Pencil`（进入 `editingId`，行内 `<input>`，Enter 提交 `emit('rename', id, draft)` 并清空 draft 为空则不提交、Esc 取消）与 `Trash2`（`window.confirm('确定删除这个对话吗？')` 后 `emit('delete', id)`）；
   - 底部：余额 `<p v-if="balance?.[0]">{{ balance[0].currency }} {{ balance[0].total_balance }}</p>`；按钮「更换 API Key」emit `change-key`。
-- [ ] **完成标准**：`pnpm type-check` 通过。
+- [x] **完成标准**：`pnpm type-check` 通过。
 
 ### F2-5 实现 `App.vue` 外壳
-- [ ] 改写 `frontend/src/App.vue`：
+- [x] 改写 `frontend/src/App.vue`：
   - `const session = useSessionStore(); const chat = useChatStore(); const router = useRouter(); onMounted(() => session.fetchSession());`
   - `session.authenticated !== true` → 渲染 `<KeyGate @done="onAuthed" />`（`onAuthed`：`chat.loadConversations(); router.replace('/')`，导航由 KeyGate 所在位置决定，若当前在 `/c/:id` 则停留原路由也可）；
   - `session.authenticated === true` → 布局：`<div class="flex h-screen">` 左侧 `<Sidebar :conversations="chat.conversations" :active-id="chat.conversationId" :balance="session.balance" @new="onNew" @rename="chat.renameConversation" @delete="onDelete" @change-key="session.logout()" />` + 右侧 `<router-view />`；
   - `onNew`：`chat.clearConversation(); router.push('/')`；`onDelete(id)`：`await chat.deleteConversation(id)`，若 `route.params.id === id` 则 `router.push('/')`；
   - 窄屏：`asideOpen` ref（默认 true，屏幕 < md 时隐藏为抽屉：用 `md:relative fixed inset-y-0 left-0 z-40` + 遮罩层），`<Menu>` 图标按钮固定在左上切换；
   - `onMounted` 后在 `authenticated === true` 时 `chat.loadConversations()`（`watch(() => session.authenticated, v => { if (v) chat.loadConversations() })`）。
-- [ ] **完成标准**：`pnpm type-check` 通过。
+- [x] **完成标准**：`pnpm type-check` 通过。
 
 ### F2-6 实现首页与对话页占位
-- [ ] 创建 `frontend/src/pages/HomeView.vue`：居中标题「有什么可以帮您？」+ 一行占位文字（`Composer 将在 F4 接入`）。
-- [ ] 创建 `frontend/src/pages/ChatPage.vue`：`const route = useRoute()`，显示「会话 {{ route.params.id }}」。
-- [ ] 修改 `frontend/src/router.ts`：`/` → `HomeView`，`/c/:id` → `ChatPage`（懒加载 `() => import('./pages/HomeView.vue')`）。
-- [ ] **完成标准**：`pnpm type-check` 通过。
+- [x] 创建 `frontend/src/pages/HomeView.vue`：居中标题「有什么可以帮您？」+ 一行占位文字（`Composer 将在 F4 接入`）。
+- [x] 创建 `frontend/src/pages/ChatPage.vue`：`const route = useRoute()`，显示「会话 {{ route.params.id }}」。
+- [x] 修改 `frontend/src/router.ts`：`/` → `HomeView`，`/c/:id` → `ChatPage`（懒加载 `() => import('./pages/HomeView.vue')`）。
+- [x] **完成标准**：`pnpm type-check` 通过。
 
 ### F2-7 构建验证
-- [ ] 运行：`pnpm type-check && pnpm build`。**完成标准**：均成功。
+- [x] 运行：`pnpm type-check && pnpm build`。**完成标准**：均成功。
 
 ### F2-8 手动核对（需后端运行，可选但推荐）
 - [ ] 启动后端（`uv run uvicorn app.main:app --reload --port 8000`）与前端（`pnpm dev`，访问 `http://localhost:5173`）。
@@ -171,7 +171,7 @@
 - [ ] **完成标准**：以上 7 项全部符合（若后端未就绪，记录未核对项，稍后补做）。
 
 ### F2-9 提交
-- [ ] （仓库根）`git add frontend && git commit -m "feat(frontend): session store, key gate, sidebar and app shell"`。**完成标准**：提交成功。
+- [x] （仓库根）`git add frontend && git commit -m "feat(frontend): session store, key gate, sidebar and app shell"`。**完成标准**：提交成功。
 
 ---
 
