@@ -273,7 +273,7 @@ async def test_models_roundtrip_and_cascade(db_session):
 目标：`POST /api/session` 校验 Key → 加密入库 → 下发 HttpOnly cookie；`GET/DELETE /api/session` 可用；错误码 400/502 正确。
 
 ### B4-1 写失败测试 `test_session.py`
-- [ ] 创建 `backend/tests/test_session.py`（`HINT`：用 `from app.security import hash_key`、stdlib `sqlite3` 查库、`import pytest`）：
+- [x] 创建 `backend/tests/test_session.py`（`HINT`：用 `from app.security import hash_key`、stdlib `sqlite3` 查库、`import pytest`）：
 
 ```python
 import sqlite3, pytest
@@ -337,7 +337,7 @@ def test_expired_cookie_is_unauthenticated(client, fake_deepseek, db_path):
 （`test_same_key_two_browsers_share_user` 如遇 sqlite 写锁，可将两个 app 共享同一 engine 或串行登录；目标是断言 users=1、browser_sessions=2。）
 
 ### B4-2 更新 `conftest.py`：`fake_deepseek`
-- [ ] 在 `backend/tests/conftest.py` 添加：
+- [x] 在 `backend/tests/conftest.py` 添加：
 
 ```python
 from types import SimpleNamespace
@@ -358,25 +358,25 @@ def fake_deepseek(monkeypatch):
     return fake
 ```
 
-- [ ] **完成标准**：conftest 语法正确，`uv run pytest -q` 收集不报错（除新测试外旧测试仍绿）。
+- [x] **完成标准**：conftest 语法正确，`uv run pytest -q` 收集不报错（除新测试外旧测试仍绿）。
 
 ### B4-3 确认失败
-- [ ] `uv run pytest tests/test_session.py -q`。**完成标准**：失败（`app.routers.session` 不存在，或路由 404）。
+- [x] `uv run pytest tests/test_session.py -q`。**完成标准**：失败（`app.routers.session` 不存在，或路由 404）。
 
 ### B4-4 实现 `deepseek.fetch_balance`
-- [ ] 创建 `backend/app/deepseek.py`：
+- [x] 创建 `backend/app/deepseek.py`：
   - `BalanceInfo = TypedDict("BalanceInfo", {"currency": str, "total_balance": str})`；
   - `async def fetch_balance(api_key: str, base_url: str) -> tuple[int, list[BalanceInfo] | None]`：`async with httpx.AsyncClient(timeout=20) as c:` `resp = await c.get(f"{base_url}/user/balance", headers={"Authorization": f"Bearer {api_key}"})`；`resp.status_code != 200` → `return resp.status_code, None`；否则取 `resp.json().get("balance_infos") or []` 映射为 `[{"currency": b.get("currency","CNY"), "total_balance": b.get("total_balance","0.00")} for b in infos]` 返回 `(200, list)`；`except httpx.HTTPError: return 0, None`。
 
 ### B4-5 实现 `app/schemas.py`
-- [ ] 创建 `backend/app/schemas.py`：
+- [x] 创建 `backend/app/schemas.py`：
   - `SessionStartIn(BaseModel)`: `api_key: str`；
   - `BalanceOut(BaseModel)`: `currency: str`、`total_balance: str`；
   - `SessionOut(BaseModel)`: `authenticated: bool`、`balance: list[BalanceOut] | None`；
   - `DetailOut(BaseModel)`: `detail: str`。
 
 ### B4-6 实现 `app/deps.py`
-- [ ] 创建 `backend/app/deps.py`：
+- [x] 创建 `backend/app/deps.py`：
   - `COOKIE_NAME = "uid"`；
   - `get_settings(request: Request) -> Settings`：`return request.app.state.settings`；
   - `async def get_db(request: Request) -> AsyncIterator[AsyncSession]`：`async with request.app.state.sessionmaker() as s: yield s`；
@@ -388,17 +388,17 @@ def fake_deepseek(monkeypatch):
   - `clear_uid_cookie(response: Response)`：`response.delete_cookie(COOKIE_NAME, path="/")`。
 
 ### B4-7 实现 `app/routers/session.py`
-- [ ] 创建 `backend/app/routers/__init__.py`（空）与 `backend/app/routers/session.py`，`router = APIRouter(prefix="/api/session", tags=["session"])`：
+- [x] 创建 `backend/app/routers/__init__.py`（空）与 `backend/app/routers/session.py`，`router = APIRouter(prefix="/api/session", tags=["session"])`：
   - `GET ""`（完整路径 `/api/session`）：`user = await get_optional_user(request, db)`；None → `SessionOut(authenticated=False, balance=None)`；有 → `api_key = decrypt_key(user.api_key_encrypted, settings.master_key_bytes())`；`status, bal = await fetch_balance(api_key, settings.deepseek_base_url)`；`SessionOut(authenticated=True, balance=bal if status == 200 else None)`；
   - `POST ""`：`key = body.api_key.strip()`；`if len(key) < 8 or len(key) > 512: raise HTTPException(400, "invalid_key_format")`；`status, bal = await fetch_balance(key, settings.deepseek_base_url)`；`status == 401` → `HTTPException(400, "invalid_key")`；`status != 200` → `HTTPException(502, "upstream_unavailable")`；`uid = hash_key(key)`；`user = await db.get(User, uid)`；不存在 → `User(id=uid, api_key_encrypted=encrypt_key(key, settings.master_key_bytes()), created_at=now, last_seen_at=now)` `db.add`；存在 → `user.last_seen_at = now`；`token = new_token()`；`db.add(BrowserSession(token_hash=hash_key(token), user_id=uid, expires_at=now + timedelta(days=settings.session_ttl_days)))`；`await db.commit()`；`set_uid_cookie(response, token, settings)`；返回 `SessionOut(authenticated=True, balance=bal)`（使用 `response: Response` 参数）；
   - `DELETE ""`：读 cookie → 非空则 `DELETE FROM browser_sessions WHERE token_hash = ...`；`await db.commit()`；`clear_uid_cookie(response)`；`return Response(status_code=204)`。
   - 注意：`POST` 返回的 JSON 中绝不包含 Key；不要打印 Key 到日志。
-- [ ] 修改 `backend/app/main.py`：`app.include_router(session_router)`。
-- [ ] **完成标准**：`uv run pytest tests/test_session.py -q` 全部通过。
+- [x] 修改 `backend/app/main.py`：`app.include_router(session_router)`。
+- [x] **完成标准**：`uv run pytest tests/test_session.py -q` 全部通过。
 
 ### B4-8 回归并提交
-- [ ] `uv run pytest -q` → 全部通过。
-- [ ] `git add backend && git commit -m "feat(backend): API key login session with encrypted key storage"`。**完成标准**：提交成功。
+- [x] `uv run pytest -q` → 全部通过。
+- [x] `git add backend && git commit -m "feat(backend): API key login session with encrypted key storage"`。**完成标准**：提交成功。
 
 ---
 

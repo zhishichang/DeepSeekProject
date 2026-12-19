@@ -39,3 +39,23 @@ async def db_session(app_settings):
     async with sessionmaker() as session:
         yield session
     await engine.dispose()
+
+
+@pytest.fixture
+def fake_deepseek(monkeypatch):
+    from types import SimpleNamespace
+
+    fake = SimpleNamespace(
+        balance_status=200,
+        balance=[{"currency": "CNY", "total_balance": "110.00"}],
+        calls=[],
+    )
+
+    async def fake_fetch_balance(api_key, base_url):
+        fake.calls.append(api_key)
+        if fake.balance_status == 200:
+            return 200, fake.balance
+        return fake.balance_status, None
+
+    monkeypatch.setattr("app.routers.session.fetch_balance", fake_fetch_balance)
+    return fake

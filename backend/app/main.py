@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from app import models  # noqa: F401  (ensure models are registered on Base.metadata)
 from app.config import Settings
 from app.db import Base, make_engine, make_sessionmaker
+from app.routers import session as session_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -29,5 +30,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/health")
     async def health():
         return {"status": "ok"}
+
+    app.include_router(session_router.router)
 
     return app
