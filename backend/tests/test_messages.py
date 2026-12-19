@@ -129,6 +129,24 @@ def test_title_fallback_first_20_chars(client, fake_deepseek, db_path):
     assert "title" not in fake_deepseek.last_body
 
 
+def test_same_timestamp_history_orders_user_before_assistant(client, fake_deepseek, db_path):
+    login(client)
+    cid = new_conv(client)
+    now = "2026-01-01 08:00:00"
+    exec_sql(db_path, "insert into messages(id, conversation_id, role, content, reasoning_content, meta, created_at) values(?,?,?,?,?,?,?)",
+             ("m-u", cid, "user", "旧问题", None, None, now))
+    exec_sql(db_path, "insert into messages(id, conversation_id, role, content, reasoning_content, meta, created_at) values(?,?,?,?,?,?,?)",
+             ("a-a", cid, "assistant", "旧回答", None, None, now))
+    fake_deepseek.stream_lines = ok_stream()
+    r = post_msg(client, cid, content="新问题")
+    assert r.status_code == 200
+    msgs = fake_deepseek.last_body["messages"]
+    assert [m["role"] for m in msgs] == ["system", "user", "assistant", "user"]
+    assert msgs[1]["content"] == "旧问题"
+    assert msgs[2]["content"] == "旧回答"
+    assert msgs[3]["content"] == "新问题"
+
+
 def test_history_context_plain_vs_tools(client, fake_deepseek, db_path):
     login(client)
     cid = new_conv(client)

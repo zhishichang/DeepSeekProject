@@ -6,7 +6,7 @@ from typing import AsyncIterator
 from uuid import uuid4
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import case, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.chat.context import build_request_body, validate_send
@@ -71,7 +71,11 @@ async def prepare_generation(
         await db.scalars(
             select(Message)
             .where(Message.conversation_id == conv_id)
-            .order_by(Message.created_at.asc(), Message.id.asc())
+            .order_by(
+                Message.created_at.asc(),
+                case((Message.role == "user", 0), else_=1),
+                Message.id.asc(),
+            )
         )
     )
     content = (data.content or "").strip()

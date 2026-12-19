@@ -62,6 +62,19 @@ def test_get_messages_order(client, fake_deepseek, db_path):
     assert items[0]["reasoning_content"] is None and items[0]["meta"] is None
 
 
+def test_get_messages_same_timestamp_user_before_assistant(client, fake_deepseek, db_path):
+    login(client)
+    cid = client.post("/api/conversations").json()["id"]
+    t0 = "2026-01-01 08:00:00"
+    # MYSQL DATETIME(0) 下两条消息曾落在同一秒；assistant id 字典序在前也不能排到 user 前面
+    _exec(db_path, "insert into messages(id, conversation_id, role, content, reasoning_content, meta, created_at) values(?,?,?,?,?,?,?)",
+          ("a-asst", cid, "assistant", "回答", None, None, t0))
+    _exec(db_path, "insert into messages(id, conversation_id, role, content, reasoning_content, meta, created_at) values(?,?,?,?,?,?,?)",
+          ("m-user", cid, "user", "问题", None, None, t0))
+    items = client.get(f"/api/conversations/{cid}/messages").json()["items"]
+    assert [m["id"] for m in items] == ["m-user", "a-asst"]
+
+
 def test_ownership_404(app_settings, fake_deepseek):
     from app.main import create_app
     with TestClient(create_app(app_settings)) as a, TestClient(create_app(app_settings)) as b:

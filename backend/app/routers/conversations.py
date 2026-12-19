@@ -1,7 +1,7 @@
 from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, Response
-from sqlalchemy import delete, func, select
+from sqlalchemy import case, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import utcnow
@@ -82,6 +82,10 @@ async def list_messages(cid: str, user: CurrentUser, db: DbSessionDep):
     rows = await db.scalars(
         select(Message)
         .where(Message.conversation_id == cid)
-        .order_by(Message.created_at.asc(), Message.id.asc())
+        .order_by(
+            Message.created_at.asc(),
+            case((Message.role == "user", 0), else_=1),
+            Message.id.asc(),
+        )
     )
     return MessageItemsOut(items=list(rows))
