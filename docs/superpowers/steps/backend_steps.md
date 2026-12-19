@@ -503,7 +503,7 @@ def fake_deepseek(monkeypatch):
 - [x] `uv run pytest tests/test_parser.py -q` → `app.chat.parser` 不存在。
 
 ### B7-3 实现 `app/chat/parser.py`
-- [ ] 创建 `backend/app/chat/parser.py`：
+- [x] 创建 `backend/app/chat/parser.py`：
   - `@dataclass class UpstreamChunk`：`reasoning: str | None = None`、`content: str | None = None`、`title: str | None = None`、`finish_reason: str | None = None`、`annotations: list[dict] | None = None`、`server_tool_calls: list[dict] | None = None`、`tool_event: dict | None = None`、`error_message: str | None = None`、`done: bool = False`；
   - `parse_upstream_line(line: str) -> UpstreamChunk | None`：
     - `line = line.strip()`；`if not line or line.startswith(":") or line.startswith("event:"): return None`；
@@ -515,10 +515,10 @@ def fake_deepseek(monkeypatch):
     - 构造 `UpstreamChunk`：`reasoning = delta.get("reasoning_content") or None`；`content = delta.get("content") or None`；`title = delta.get("title") or None`；`annotations = delta.get("annotations")`；`server_tool_calls = delta.get("server_tool_calls")`；`finish_reason = ch.get("finish_reason")`；`tool_event = ch.get("server_tool_event")`；如果所有字段都无值且无 finish_reason → 返回 chunk（全 None）或 None 均可（测试已兼容）。
   - `encode_sse(event: dict) -> bytes`：`f"data: {json.dumps(event, ensure_ascii=False)}\n\n".encode("utf-8")`；
   - `normalize_error(status: int | None, message: str) -> tuple[str, str]`：按上面的映射表实现（400 判断：`lower = (message or "").lower()`，任一关键词 `"context length"`、`"context_length"`、`"maximum context"`、`"too long"` 命中 → context_length）。
-- [ ] **完成标准**：`uv run pytest tests/test_parser.py -q` 全绿。
+- [x] **完成标准**：`uv run pytest tests/test_parser.py -q` 全绿。
 
 ### B7-4 提交
-- [ ] `git add backend && git commit -m "feat(backend): upstream chunk parser and SSE encoding"`。
+- [x] `git add backend && git commit -m "feat(backend): upstream chunk parser and SSE encoding"`。
 
 ---
 
