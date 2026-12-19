@@ -1,4 +1,6 @@
-from pydantic import BaseModel
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict
 
 
 class SessionStartIn(BaseModel):
@@ -17,3 +19,35 @@ class SessionOut(BaseModel):
 
 class DetailOut(BaseModel):
     detail: str
+
+
+class ConversationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    title: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class ConversationPatchIn(BaseModel):
+    title: str
+
+
+class MessageOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    role: str
+    content: str
+    reasoning_content: str | None
+    meta: dict | None
+    created_at: datetime
+
+
+class ConversationItemsOut(BaseModel):
+    items: list[ConversationOut]
+
+
+class MessageItemsOut(BaseModel):
+    items: list[MessageOut]

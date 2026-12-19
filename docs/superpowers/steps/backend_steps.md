@@ -421,7 +421,7 @@ def fake_deepseek(monkeypatch):
 - [x] `uv run pytest tests/test_conversations.py -q` → 404 / 校验失败。
 
 ### B5-3 补 schemas
-- [ ] 在 `backend/app/schemas.py` 追加：
+- [x] 在 `backend/app/schemas.py` 追加：
   - `ConversationOut(BaseModel)`：`model_config = ConfigDict(from_attributes=True)`；`id: str; title: str; created_at: datetime; updated_at: datetime`；
   - `ConversationPatchIn(BaseModel)`：`title: str`；
   - `MessageOut(BaseModel)`：`model_config = ConfigDict(from_attributes=True)`；`id: str; role: str; content: str; reasoning_content: str | None; meta: dict | None; created_at: datetime`；
