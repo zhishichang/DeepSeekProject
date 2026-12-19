@@ -58,13 +58,13 @@ main ──┬──────────────────────
 1. **严禁直接在 `main` 上修改代码或提交**。`main` 仅接受最后的 PR 合并。
 2. **基线**：首次执行 Task 1 前，在 `main` 上提交已有 `docs/` 作为基线（`docs: design spec and task lists`，以及 `CLAUDE.md`）。
 3. **创建 `dev` 分支**：基线提交后 `git checkout -b dev`（基于 main）。开发完成后 `git push origin dev` 并向 `main` 提交 PR。
-4. **每个 Task 一个 feature 分支**：从 `dev` 切出：`git checkout dev && git checkout -b feature/<task-id>`，命名示例 `feature/task-1-skeleton`、`feature/b1-backend-skeleton`、`feature/f1-frontend-scaffold`（后端用 B 编号、前端用 F 编号）。
+4. **每个 Task 一个 feature 分支**：从 `dev` 切出：`git checkout dev && git checkout -b <分支名>`。命名规范：`feature/<backend|frontend>_Task<编号>_<中文任务描述>`，其中 `<编号>` 按后端、前端**各自独立编号**（后端 B1–B9 → 1–9，前端 F1–F4 → 1–4），中文描述取自 steps 文档中该 Task 的标题。示例：`feature/backend_Task1_后端骨架与本地开发环境`、`feature/backend_Task2_安全原语`、`feature/frontend_Task1_前端工程脚手架与路由`、`feature/frontend_Task4_聊天状态机与对话页`。
 5. **Step 提交**：每个 Step 完成后在对应 feature 分支提交（见第 2 节第 3 条）。
 6. **Task 合并**：Task 全部 Step 完成 → 停下等待用户确认 → 用户确认无误后：
    ```bash
    git checkout dev
-   git merge --no-ff feature/<task-id> -m "Merge feature/<task-id> into dev"
-   git branch -d feature/<task-id>
+   git merge --no-ff <分支名> -m "Merge <分支名> into dev"
+   git branch -d <分支名>
    ```
    未获确认前不得合并，也不得删除 feature 分支。
 7. **全部 Task 完成后**：`git push -u origin dev`，并创建 `dev → main` 的 PR（PR 描述末尾加 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`）。
