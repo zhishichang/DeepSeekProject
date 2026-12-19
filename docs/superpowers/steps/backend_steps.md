@@ -376,7 +376,7 @@ def fake_deepseek(monkeypatch):
   - `DetailOut(BaseModel)`: `detail: str`。
 
 ### B4-6 实现 `app/deps.py`
-- [ ] 创建 `backend/app/deps.py`：
+- [x] 创建 `backend/app/deps.py`：
   - `COOKIE_NAME = "uid"`；
   - `get_settings(request: Request) -> Settings`：`return request.app.state.settings`；
   - `async def get_db(request: Request) -> AsyncIterator[AsyncSession]`：`async with request.app.state.sessionmaker() as s: yield s`；
