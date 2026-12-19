@@ -407,7 +407,7 @@ def fake_deepseek(monkeypatch):
 目标：会话列表/新建/重命名/删除/读消息可用；越权一律 404；上限 200。
 
 ### B5-1 写失败测试
-- [ ] 创建 `backend/tests/test_conversations.py`：helper `login(client, key)`（`POST /api/session`）；覆盖：
+- [x] 创建 `backend/tests/test_conversations.py`：helper `login(client, key)`（`POST /api/session`）；覆盖：
   1. `test_create_list_order`：登录后 `POST /api/conversations` → 201，body 含 `id/title=="新对话"/created_at/updated_at`；再建一个；`GET /api/conversations` → `{"items":[...]}` 两个，后建的在前；
   2. `test_rename`：`PATCH /api/conversations/{id}` `{"title":"  新标题 "}` → 200 且 `title=="新标题"`；空标题 → 422 `{"detail":"invalid_title"}`；101 字符 → 422；不存在 id → 404 `{"detail":"not_found"}`；
   3. `test_get_messages_order`：用 sqlite3 直接插入 user、assistant 两条消息（`created_at` 递增）→ `GET /api/conversations/{id}/messages` → `{"items":[user, assistant]}`，字段含 `id/role/content/reasoning_content/meta/created_at`；
@@ -415,10 +415,10 @@ def fake_deepseek(monkeypatch):
   5. `test_unauthenticated_401`：未登录请求上述接口 → 401 `{"detail":"not_authenticated"}`；
   6. `test_delete_cascades`：删除会话 → 204；sqlite 中该会话消息数为 0；
   7. `test_max_conversations`：sqlite 直接插入 200 个会话 → `POST /api/conversations` → 400 `{"detail":"too_many_conversations"}`。
-- [ ] **完成标准**：文件已保存。
+- [x] **完成标准**：文件已保存。
 
 ### B5-2 确认失败
-- [ ] `uv run pytest tests/test_conversations.py -q` → 404 / 校验失败。
+- [x] `uv run pytest tests/test_conversations.py -q` → 404 / 校验失败。
 
 ### B5-3 补 schemas
 - [ ] 在 `backend/app/schemas.py` 追加：
