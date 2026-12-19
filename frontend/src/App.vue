@@ -45,8 +45,8 @@ function onChangeKey() {
 </script>
 
 <template>
-  <KeyGate v-if="session.authenticated !== true" @done="onAuthed" />
-  <div v-else class="flex h-screen overflow-hidden">
+  <KeyGate v-if="session.authenticated === false" @done="onAuthed" />
+  <div v-else-if="session.authenticated === true" class="flex h-screen overflow-hidden">
     <!-- 窄屏遮罩 -->
     <div
       v-if="asideOpen"
@@ -78,5 +78,8 @@ function onChangeKey() {
     <main class="flex min-h-0 min-w-0 flex-1 flex-col pt-12 md:pt-0">
       <router-view />
     </main>
+  </div>
+  <div v-else class="flex min-h-screen items-center justify-center bg-gray-50 text-sm text-gray-400">
+    加载中…
   </div>
 </template>

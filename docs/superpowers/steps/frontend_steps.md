@@ -149,7 +149,8 @@
 ### F2-5 实现 `App.vue` 外壳
 - [x] 改写 `frontend/src/App.vue`：
   - `const session = useSessionStore(); const chat = useChatStore(); const router = useRouter(); onMounted(() => session.fetchSession());`
-  - `session.authenticated !== true` → 渲染 `<KeyGate @done="onAuthed" />`（`onAuthed`：`chat.loadConversations(); router.replace('/')`，导航由 KeyGate 所在位置决定，若当前在 `/c/:id` 则停留原路由也可）；
+  - `session.authenticated === null`（探测中）→ 显示加载占位，不渲染 `<KeyGate>`（避免刷新时登录页一闪而过）；
+  - `session.authenticated === false` → 渲染 `<KeyGate @done="onAuthed" />`（`onAuthed`：`chat.loadConversations(); router.replace('/')`，导航由 KeyGate 所在位置决定，若当前在 `/c/:id` 则停留原路由也可）；
   - `session.authenticated === true` → 布局：`<div class="flex h-screen">` 左侧 `<Sidebar :conversations="chat.conversations" :active-id="chat.conversationId" :balance="session.balance" @new="onNew" @rename="chat.renameConversation" @delete="onDelete" @change-key="session.logout()" />` + 右侧 `<router-view />`；
   - `onNew`：`chat.clearConversation(); router.push('/')`；`onDelete(id)`：`await chat.deleteConversation(id)`，若 `route.params.id === id` 则 `router.push('/')`；
   - 窄屏：`asideOpen` ref（默认 true，屏幕 < md 时隐藏为抽屉：用 `md:relative fixed inset-y-0 left-0 z-40` + 遮罩层），`<Menu>` 图标按钮固定在左上切换；

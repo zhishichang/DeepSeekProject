@@ -146,7 +146,7 @@ pnpm add -D tailwindcss @tailwindcss/vite vitest @vue/test-utils jsdom
 - `useChatStore()`（本任务部分）：state `conversations: Conversation[]`；actions `loadConversations()`、`createConversation(): Promise<Conversation>`（POST 后插入列表顶部）、`renameConversation(id, title)`、`deleteConversation(id)`。
 - `KeyGate.vue`：全屏居中卡片；标题「DeepSeek 聊天助手」；密码输入框（可切换明文）+「开始使用」按钮（加载中禁用）；说明「仅用于代你调用 DeepSeek API，加密保存在服务器，可随时更换。」；链接 `https://platform.deepseek.com/api_keys` 新窗口；错误红字显示。
 - `Sidebar.vue`：props `conversations: Conversation[]`、`activeId?: string | null`、`balance: Balance[] | null`；emits `new`、`rename(id, title)`、`delete(id)`、`change-key`。顶部「新建对话」按钮；会话列表（当前项高亮；hover 出现重命名/删除图标；重命名为行内输入，Enter 提交 / Esc 取消；删除 `window.confirm('确定删除这个对话吗？')`）；底部显示余额（`balance?.[0]` → `{currency} {total_balance}`）与「更换 API Key」按钮。
-- `App.vue`：`onMounted(() => session.fetchSession())`；`authenticated !== true` → 渲染 `KeyGate`（`login` 成功后自动切换到主界面）；否则渲染含侧边栏的布局（`<Sidebar>` + `<router-view>`；窄屏侧边栏为抽屉，`Menu` 图标按钮切换）。
+- `App.vue`：`onMounted(() => session.fetchSession())`；`authenticated === null`（探测中）→ 显示加载占位（不渲染 KeyGate，避免刷新时登录页一闪而过）；`authenticated === false` → 渲染 `KeyGate`（`login` 成功后自动切换到主界面）；`authenticated === true` → 渲染含侧边栏的布局（`<Sidebar>` + `<router-view>`；窄屏侧边栏为抽屉，`Menu` 图标按钮切换）。
 - `HomeView.vue`：无会话时居中欢迎「有什么可以帮您？」+ `Composer`（F4 接入，本任务占位文字）。
 - `ChatPage.vue`：读 `route.params.id`，本任务占位显示「会话 {id}」。
 
