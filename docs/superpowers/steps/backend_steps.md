@@ -195,7 +195,7 @@ def master_key_bytes(self) -> bytes:
 目标：`User`、`BrowserSession`、`Conversation`、`Message` 四张表可建、可读写、级联删除；Alembic 初始迁移可升可降。
 
 ### B3-1 写失败测试
-- [ ] 创建 `backend/tests/test_models.py`：
+- [x] 创建 `backend/tests/test_models.py`：
 
 ```python
 from datetime import timedelta
@@ -222,49 +222,49 @@ async def test_models_roundtrip_and_cascade(db_session):
     assert (await db_session.scalar(select(func.count()).select_from(Message))) == 0
 ```
 
-- [ ] **完成标准**：文件已保存。
+- [x] **完成标准**：文件已保存。
 
 ### B3-2 确认失败
-- [ ] `uv run pytest tests/test_models.py -q` → `app.db` 不存在。
+- [x] `uv run pytest tests/test_models.py -q` → `app.db` 不存在。
 
 ### B3-3 实现 `app/db.py`
-- [ ] 创建 `backend/app/db.py`：
+- [x] 创建 `backend/app/db.py`：
   - `utcnow() -> datetime`：`datetime.now(timezone.utc).replace(tzinfo=None)`；
   - `make_engine(url: str) -> AsyncEngine`：mysql 用 `pool_pre_ping=True, pool_recycle=3600`；sqlite 直接 `create_async_engine(url)`；
   - `make_sessionmaker(engine) -> async_sessionmaker[AsyncSession]`：`expire_on_commit=False`；
   - `class Base(DeclarativeBase): pass`。
 
 ### B3-4 实现 `app/models.py`
-- [ ] 创建 `backend/app/models.py`（SQLAlchemy 2 `Mapped`/`mapped_column`；MySQL 长文本用 `Text().with_variant(MEDIUMTEXT(), "mysql")`；时间默认 `default=utcnow`）：
+- [x] 创建 `backend/app/models.py`（SQLAlchemy 2 `Mapped`/`mapped_column`；MySQL 长文本用 `Text().with_variant(MEDIUMTEXT(), "mysql")`；时间默认 `default=utcnow`）：
   - `User`（表 `users`）：`id: Mapped[str]` PK `String(64)`；`api_key_encrypted: Mapped[bytes]` `LargeBinary`；`created_at`；`last_seen_at`；
   - `BrowserSession`（`browser_sessions`）：`token_hash: Mapped[str]` PK `String(64)`；`user_id: Mapped[str]` `ForeignKey("users.id", ondelete="CASCADE")`；`expires_at`；
   - `Conversation`（`conversations`）：`id: Mapped[str]` PK `String(36)`；`user_id` FK；`title: Mapped[str]` `String(255)` `default="新对话"`；`created_at`；`updated_at`；`__table_args__ = (Index("ix_conversations_user_updated", "user_id", "updated_at"),)`；
   - `Message`（`messages`）：`id: Mapped[str]` PK `String(36)`；`conversation_id` FK `ondelete="CASCADE"`；`role: Mapped[str]` `String(16)`；`content: Mapped[str]`；`reasoning_content: Mapped[str | None]` nullable；`meta: Mapped[dict | None]` `JSON` nullable；`created_at`；索引 `(conversation_id, created_at)`。
-- [ ] 修改 `backend/app/main.py` 的 lifespan：改用 `make_engine`/`make_sessionmaker`；若 `settings.database_url.startswith("sqlite")` 则在 lifespan 内 `async with engine.begin() as conn: await conn.run_sync(Base.metadata.create_all)`（用 `from app import models  # noqa: F401` 确保模型注册）。
-- [ ] **完成标准**：`uv run python -c "import app.models"` 无报错。
+- [x] 修改 `backend/app/main.py` 的 lifespan：改用 `make_engine`/`make_sessionmaker`；若 `settings.database_url.startswith("sqlite")` 则在 lifespan 内 `async with engine.begin() as conn: await conn.run_sync(Base.metadata.create_all)`（用 `from app import models  # noqa: F401` 确保模型注册）。
+- [x] **完成标准**：`uv run python -c "import app.models"` 无报错。
 
 ### B3-5 更新 conftest（`db_path`、`db_session`）
-- [ ] 在 `backend/tests/conftest.py` 增加：
+- [x] 在 `backend/tests/conftest.py` 增加：
   - `db_path(app_settings) -> str`：从 `app_settings.database_url` 去掉 `sqlite+aiosqlite:///` 前缀返回文件路径；
   - `db_session(app_settings)`（async fixture）：`engine = make_engine(app_settings.database_url)`；`async with engine.begin() as conn: await conn.run_sync(Base.metadata.create_all)`；`Session = make_sessionmaker(engine)`；`async with Session() as s: yield s`；结束时 `await engine.dispose()`。
   - 注意：测试中访问 sqlite 可用 stdlib `sqlite3.connect(db_path)` 做断言。
-- [ ] 运行：`uv run pytest tests/test_models.py -q`。**完成标准**：1 passed。
+- [x] 运行：`uv run pytest tests/test_models.py -q`。**完成标准**：1 passed。
 
 ### B3-6 初始化 Alembic 并生成迁移
-- [ ] `uv run alembic init alembic`
-- [ ] 修改 `backend/alembic/env.py`：`from app.config import Settings`、`from app.db import Base`、`from app import models  # noqa`；`target_metadata = Base.metadata`；迁移 URL = `Settings().database_url.replace("+aiomysql", "+pymysql")`（填入 `config.set_main_option("sqlalchemy.url", url)`，去掉 ini 里的硬编码）。
-- [ ] `uv run alembic revision --autogenerate -m "initial schema"`，检查 `alembic/versions/*_initial_schema.py` 含 4 张表（`users`、`browser_sessions`、`conversations`、`messages`）与索引、级联外键、`MEDIUMTEXT`。
-- [ ] **完成标准**：生成迁移文件保存且无多余表。
+- [x] `uv run alembic init alembic`
+- [x] 修改 `backend/alembic/env.py`：`from app.config import Settings`、`from app.db import Base`、`from app import models  # noqa`；`target_metadata = Base.metadata`；迁移 URL = `Settings().database_url.replace("+aiomysql", "+pymysql")`（填入 `config.set_main_option("sqlalchemy.url", url)`，去掉 ini 里的硬编码）。
+- [x] `uv run alembic revision --autogenerate -m "initial schema"`，检查 `alembic/versions/*_initial_schema.py` 含 4 张表（`users`、`browser_sessions`、`conversations`、`messages`）与索引、级联外键、`MEDIUMTEXT`。
+- [x] **完成标准**：生成迁移文件保存且无多余表。
 
 ### B3-7 验证 MySQL 迁移
-- [ ] （仓库根）`docker compose up -d mysql && sleep 8`
-- [ ] `cd backend && cp .env.example .env`（把 `APP_MASTER_KEY` 替换为生成的 32 字节 base64）。
-- [ ] `uv run alembic upgrade head`，然后 `uv run alembic downgrade base && uv run alembic upgrade head`。
-- [ ] （仓库根）`docker compose exec -T mysql mysql -uroot -proot deepseek_chat -e "SHOW TABLES"`。**完成标准**：列出 `alembic_version` + 4 张业务表。
-- [ ] `uv run pytest -q` → 全绿。
+- [x] （仓库根）`docker compose up -d mysql && sleep 8`
+- [x] `cd backend && cp .env.example .env`（把 `APP_MASTER_KEY` 替换为生成的 32 字节 base64）。
+- [x] `uv run alembic upgrade head`，然后 `uv run alembic downgrade base && uv run alembic upgrade head`。
+- [x] （仓库根）`docker compose exec -T mysql mysql -uroot -proot deepseek_chat -e "SHOW TABLES"`。**完成标准**：列出 `alembic_version` + 4 张业务表。
+- [x] `uv run pytest -q` → 全绿。
 
 ### B3-8 提交
-- [ ] `git add backend && git commit -m "feat(backend): models and initial migration"`。**完成标准**：提交成功（`.env` 不应被提交）。
+- [x] `git add backend && git commit -m "feat(backend): models and initial migration"`。**完成标准**：提交成功（`.env` 不应被提交）。
 
 ---
 
