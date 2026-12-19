@@ -1,10 +1,5 @@
 export type ModelId = 'deepseek-flash' | 'deepseek-v4-pro'
-export type ErrorCode =
-  | 'invalid_key'
-  | 'insufficient_balance'
-  | 'rate_limited'
-  | 'context_length'
-  | 'upstream_error'
+export type ErrorCode = 'invalid_key' | 'insufficient_balance' | 'rate_limited' | 'context_length' | 'upstream_error'
 export interface Balance { currency: string; total_balance: string }
 export interface SessionInfo { authenticated: boolean; balance: Balance[] | null }
 export interface Conversation { id: string; title: string; created_at: string; updated_at: string }
