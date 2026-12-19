@@ -186,7 +186,7 @@ def master_key_bytes(self) -> bytes:
 - [x] **完成标准**：`uv run pytest tests/test_security.py -q` → 5 passed。
 
 ### B2-5 提交
-- [ ] `git add backend && git commit -m "feat(backend): key hashing, AES-GCM encryption, session tokens"`。**完成标准**：提交成功。
+- [x] `git add backend && git commit -m "feat(backend): key hashing, AES-GCM encryption, session tokens"`。**完成标准**：提交成功。
 
 ---
 
