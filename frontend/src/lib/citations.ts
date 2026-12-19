@@ -14,10 +14,44 @@ function addSource(map: Map<string, SourceItem>, item: SourceItem | undefined | 
   if (!map.has(item.url)) map.set(item.url, item)
 }
 
+type NestedCall = {
+  index?: number
+  id?: string
+  status?: string
+  action?: ToolEvent["action"]
+  sources?: SourceItem[]
+  page?: { url: string; title?: string }
+  error?: { code?: string }
+}
+
+/**
+ * 真实上游 server_tool_event 的 call 字段可能是嵌套对象：
+ * {type:'call_started', step:0, call:{index:0, id:'...', action:{...}}}
+ * 而 plan 的测试数据/类型是扁平数字 call:0 + 顶层 action/sources/page。
+ * 这里统一归一化成扁平 ToolEvent，兼容两种形状。
+ */
+export function flattenToolEvent(ev: ToolEvent | null | undefined): ToolEvent | null {
+  if (!ev || typeof ev !== "object") return null
+  const raw = ev as ToolEvent & { call?: unknown }
+  const call = raw.call
+  if (call && typeof call === "object") {
+    const c = call as NestedCall
+    const flat: ToolEvent = { ...raw, call: typeof c.index === "number" ? c.index : undefined }
+    if (flat.action === undefined && c.action) flat.action = c.action
+    if (flat.sources === undefined && Array.isArray(c.sources)) flat.sources = c.sources
+    if (flat.page === undefined && c.page) flat.page = c.page
+    if (flat.error === undefined && c.error) flat.error = c.error
+    if (flat.status === undefined && typeof c.status === "string") flat.status = c.status
+    return flat
+  }
+  return raw
+}
+
 export function extractSources(serverToolCalls: unknown[], toolEvents: ToolEvent[]): SourceItem[] {
   const collected = new Map<string, SourceItem>()
 
-  for (const ev of toolEvents) {
+  for (const rawEv of toolEvents) {
+    const ev = flattenToolEvent(rawEv)
     if (ev?.type === 'call_completed' && Array.isArray(ev.sources)) {
       for (const s of ev.sources) addSource(collected, s)
     }
@@ -31,7 +65,8 @@ export function extractSources(serverToolCalls: unknown[], toolEvents: ToolEvent
       }
     }
   }
-  for (const ev of toolEvents) {
+  for (const rawEv of toolEvents) {
+    const ev = flattenToolEvent(rawEv)
     if (ev?.type === 'call_completed' && ev.page) {
       addSource(collected, { url: ev.page.url, title: ev.page.title })
     }
@@ -102,7 +137,8 @@ export function insertCitationMarkers(
 export function sourceCounts(events: ToolEvent[]): { searches: number; pages: number } {
   let searches = 0
   let pages = 0
-  for (const ev of events) {
+  for (const rawEv of events) {
+    const ev = flattenToolEvent(rawEv)
     if (ev?.type !== 'call_completed') continue
     if (ev.sources?.length) searches++
     if (ev.page) pages++
@@ -147,4 +183,31 @@ export function eventsFromServerToolCalls(serverToolCalls: unknown[]): ToolEvent
     })
   })
   return events
+}
+
+/**
+ * 把本次流式期间的归一化 toolEvents 合成 server_tool_calls 结构，
+ * 供 done 时写入 meta，保证不刷新页面也能持续显示来源卡片/搜索次数。
+ * 刷新后以服务端落库的原始 server_tool_calls 为准。
+ */
+export function toolEventsToServerToolCalls(events: ToolEvent[]): unknown[] {
+  const steps = new Map<number, { index: number; calls: Record<string, unknown>[] }>()
+  for (const raw of events) {
+    const ev = flattenToolEvent(raw)
+    if (!ev || ev.type !== 'call_completed') continue
+    let step = steps.get(ev.step)
+    if (!step) {
+      step = { index: ev.step, calls: [] }
+      steps.set(ev.step, step)
+    }
+    const call: Record<string, unknown> = {
+      index: ev.call ?? step.calls.length,
+      status: ev.status ?? 'completed',
+    }
+    if (ev.action) call.action = ev.action
+    if (ev.sources) call.sources = ev.sources
+    if (ev.page) call.page = ev.page
+    step.calls.push(call)
+  }
+  return Array.from(steps.values())
 }

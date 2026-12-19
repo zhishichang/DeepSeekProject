@@ -107,3 +107,30 @@ describe('sourceCounts', () => {
     expect(sourceCounts(events)).toEqual({ searches: 2, pages: 1 })
   })
 })
+
+describe('extractSources / sourceCounts 对真实上游 server_tool_event 形状的兼容', () => {
+  const callStarted = {
+    type: 'call_started',
+    step: 0,
+    call: { index: 0, id: 'srvtoolu_s_00_x', type: 'deepseek_web_search', kind: 'search', action: { type: 'search', queries: ['北京 天气'] } },
+  } as unknown as ToolEvent
+  const callCompleted = {
+    type: 'call_completed',
+    step: 0,
+    call: {
+      index: 0,
+      id: 'srvtoolu_s_00_x',
+      status: 'completed',
+      sources: [{ url: 'https://a.com', title: 'A', site_name: 'a.com' }],
+    },
+  } as unknown as ToolEvent
+
+  it('extractSources 从嵌套在 call 对象里的 sources 收集来源', () => {
+    const sources = extractSources([], [callStarted, callCompleted])
+    expect(sources.map((s) => s.url)).toEqual(['https://a.com'])
+  })
+
+  it('sourceCounts 统计嵌套在 call 对象里的 call_completed', () => {
+    expect(sourceCounts([callStarted, callCompleted])).toEqual({ searches: 1, pages: 0 })
+  })
+})
