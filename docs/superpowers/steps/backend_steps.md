@@ -610,7 +610,7 @@ def test_send_streams_events_persists_and_titles(client, fake_deepseek, db_path)
 - [x] **完成标准**：测试文件已保存。
 
 ### B8-5 确认失败
-- [ ] `uv run pytest tests/test_messages.py -q` → 失败（路由/服务不存在）。
+- [x] `uv run pytest tests/test_messages.py -q` → 失败（路由/服务不存在）。
 
 ### B8-6 实现 `app/chat/service.py`
 - [x] 创建 `backend/app/chat/service.py`，按以下签名与规则实现：
@@ -656,11 +656,11 @@ def test_send_streams_events_persists_and_titles(client, fake_deepseek, db_path)
 - [x] **完成标准**：`uv run pytest tests/test_messages.py -q` 全部通过（若个别失败，按失败信息修正实现；重点核对 `aclose()` 中断落库与锁释放）。
 
 ### B8-8 全量回归
-- [ ] `uv run pytest -q` → 全部通过（B1–B8 所有测试）。
-- [ ] 手动冒烟（可选）：用真实 Key 起服务后 `curl -N -X POST http://127.0.0.1:8000/api/conversations/<id>/messages -H 'Content-Type: application/json' -b cookies.txt -d '{"content":"你好","model":"deepseek-flash","thinking":true}'` 观察 SSE 事件；`docker compose exec -T mysql mysql -uroot -proot deepseek_chat -e "select role, left(content,20), json_extract(meta,'$.interrupted') from messages"` 看到落库。
+- [x] `uv run pytest -q` → 全部通过（B1–B8 所有测试）。
+- [x] 手动冒烟（可选）：用真实 Key 起服务后 `curl -N -X POST http://127.0.0.1:8000/api/conversations/<id>/messages -H 'Content-Type: application/json' -b cookies.txt -d '{"content":"你好","model":"deepseek-flash","thinking":true}'` 观察 SSE 事件；`docker compose exec -T mysql mysql -uroot -proot deepseek_chat -e "select role, left(content,20), json_extract(meta,'$.interrupted') from messages"` 看到落库。
 
 ### B8-9 提交
-- [ ] `git add backend && git commit -m "feat(backend): streaming generation, regenerate, stop, concurrency lock"`。
+- [x] `git add backend && git commit -m "feat(backend): streaming generation, regenerate, stop, concurrency lock"`。
 
 ---
 
