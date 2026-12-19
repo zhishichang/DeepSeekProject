@@ -364,7 +364,7 @@ def fake_deepseek(monkeypatch):
 - [x] `uv run pytest tests/test_session.py -q`。**完成标准**：失败（`app.routers.session` 不存在，或路由 404）。
 
 ### B4-4 实现 `deepseek.fetch_balance`
-- [ ] 创建 `backend/app/deepseek.py`：
+- [x] 创建 `backend/app/deepseek.py`：
   - `BalanceInfo = TypedDict("BalanceInfo", {"currency": str, "total_balance": str})`；
   - `async def fetch_balance(api_key: str, base_url: str) -> tuple[int, list[BalanceInfo] | None]`：`async with httpx.AsyncClient(timeout=20) as c:` `resp = await c.get(f"{base_url}/user/balance", headers={"Authorization": f"Bearer {api_key}"})`；`resp.status_code != 200` → `return resp.status_code, None`；否则取 `resp.json().get("balance_infos") or []` 映射为 `[{"currency": b.get("currency","CNY"), "total_balance": b.get("total_balance","0.00")} for b in infos]` 返回 `(200, list)`；`except httpx.HTTPError: return 0, None`。
 
