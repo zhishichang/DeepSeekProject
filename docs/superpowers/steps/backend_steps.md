@@ -20,14 +20,14 @@
 目标：uv 工程可运行、`GET /api/health` 通过测试、docker-compose MySQL 就绪、README 含本地启动步骤。
 
 ### B1-1 提交文档基线
-- [ ] （仓库根）`git add docs && git commit -m "docs: design spec and task lists"`。**完成标准**：提交成功（若 docs 无变更可跳过）。
+- [x] （仓库根）`git add docs && git commit -m "docs: design spec and task lists"`。**完成标准**：提交成功（若 docs 无变更可跳过）。
 
 ### B1-2 初始化 uv 后端工程
-- [ ] （仓库根）`mkdir -p backend/app backend/tests`
-- [ ] `cd backend && uv init --bare --python 3.12 --name deepseek-chat-backend`
-- [ ] `uv add fastapi "uvicorn[standard]" sqlalchemy aiomysql pymysql alembic httpx cryptography pydantic-settings`
-- [ ] `uv add --dev pytest pytest-asyncio aiosqlite`
-- [ ] 在 `backend/pyproject.toml` 加：
+- [x] （仓库根）`mkdir -p backend/app backend/tests`
+- [x] `cd backend && uv init --bare --python 3.12 --name deepseek-chat-backend`
+- [x] `uv add fastapi "uvicorn[standard]" sqlalchemy aiomysql pymysql alembic httpx cryptography pydantic-settings`
+- [x] `uv add --dev pytest pytest-asyncio aiosqlite`
+- [x] 在 `backend/pyproject.toml` 加：
 
 ```toml
 [tool.pytest.ini_options]
@@ -35,8 +35,8 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 ```
 
-- [ ] 创建空文件 `backend/app/__init__.py`、`backend/tests/__init__.py`。
-- [ ] **完成标准**：`uv run python -c "import fastapi, sqlalchemy, httpx, cryptography, pydantic_settings; print('ok')"` 输出 `ok`。
+- [x] 创建空文件 `backend/app/__init__.py`、`backend/tests/__init__.py`。
+- [x] **完成标准**：`uv run python -c "import fastapi, sqlalchemy, httpx, cryptography, pydantic_settings; print('ok')"` 输出 `ok`。
 
 ### B1-3 写健康检查失败测试与 conftest
 - [ ] 创建 `backend/tests/conftest.py`：
