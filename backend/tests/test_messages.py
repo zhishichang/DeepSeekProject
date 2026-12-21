@@ -297,3 +297,26 @@ def test_other_user_message_404(app_settings, fake_deepseek, db_path):
         cid = new_conv(a)
         r = post_msg(b, cid, content="hi")
         assert r.status_code == 404 and r.json() == {"detail": "not_found"}
+
+
+def test_renamed_conversation_does_not_request_title(client, fake_deepseek, db_path):
+    login(client)
+    cid = new_conv(client)
+    assert client.patch(f"/api/conversations/{cid}", json={"title": "自定义标题"}).status_code == 200
+    fake_deepseek.stream_lines = ok_stream()
+    assert post_msg(client, cid, content="首条消息").status_code == 200
+    assert "title" not in fake_deepseek.last_body
+    assert rows(db_path, "select title from conversations where id=?", (cid,))[0][0] == "自定义标题"
+
+
+def test_validation_errors_persist_nothing(client, fake_deepseek, db_path):
+    login(client)
+    cid = new_conv(client)
+    r = post_msg(client, cid, content="")
+    assert r.status_code == 422 and r.json() == {"detail": "content_required"}
+    r = post_msg(client, cid, content="x" * 32769)
+    assert r.status_code == 422 and r.json() == {"detail": "too_long"}
+    r = post_msg(client, cid, content="x", web_search=True, model="deepseek-v4-pro")
+    assert r.status_code == 422 and r.json() == {"detail": "web_search_unsupported"}
+    assert rows(db_path, "select count(*) from messages")[0][0] == 0
+    assert fake_deepseek.last_body is None
