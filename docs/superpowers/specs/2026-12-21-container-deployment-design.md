@@ -183,8 +183,8 @@ HTTP_PORT=80
   - SSE 专用 location：`location ~ ^/api/conversations/[^/]+/messages$` → `proxy_buffering off; proxy_cache off; proxy_read_timeout 600s; proxy_send_timeout 600s;`（其余头同上）。**该 location 内需重复写 `limit_req zone=api burst=40 nodelay;`**（Nginx 的 `limit_req` 按 location 生效，不会从前缀 location 继承）。
   - 限流：
     - `limit_req_zone $binary_remote_addr zone=api:10m rate=10r/s;`
-    - `limit_req_zone $binary_remote_addr zone=login:10m rate=2r/s;`
-    - `/api/` 应用 `limit_req zone=api burst=40 nodelay;`；`location = /api/session` 应用 `limit_req zone=login burst=5 nodelay;`。
+    - `limit_req_zone $binary_remote_addr zone=login:10m rate=2r/s;`，但通过 `map $request_method $login_key { POST $binary_remote_addr; default ""; }` 使 login zone 只对 `POST /api/session` 计数（`GET/DELETE /api/session` 不限额，避免页面刷新/登出误触发登录限流）。
+    - `/api/` 应用 `limit_req zone=api burst=40 nodelay;`；`location = /api/session` 应用 `limit_req zone=login burst=5 nodelay;`（因空 key 不计数，实际只约束 POST）。
     - `limit_req_status 429;`（默认 503，明确设为 429）。
   - 说明：SSE 长连接只在建立请求时计一次；`burst=40` 足以覆盖页面初始化并发请求与一次生成。
 
