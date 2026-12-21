@@ -57,7 +57,7 @@
 - Consumes: 现有 `docker-compose.yml` 服务名（`mysql`/`migrate`/`backend`/`web`）、`GET /api/health`、根目录 `.env.example`。
 - Produces: 环境变量 `BACKEND_IMAGE`、`WEB_IMAGE`（compose 插值）；服务器 `.env` 变量 `ACR_REGISTRY`、`ACR_NAMESPACE`、可选 `BACKEND_REPO`/`WEB_REPO`；脚本入参 `$1`=tag，产出 `.image_tag` 文件；GitHub Secrets 名（见 README）与工作流 job 名 `backend-test`、`frontend-test`、`build-push`、`deploy`。
 
-- [ ] **Step 1: 修改 `docker-compose.yml` 镜像名为变量覆盖**
+- [x] **Step 1: 修改 `docker-compose.yml` 镜像名为变量覆盖**
 
 将：
 - `migrate` 与 `backend` 的 `image: deepseek-chat-backend:local` 改为 `image: ${BACKEND_IMAGE:-deepseek-chat-backend:local}`；
@@ -71,7 +71,7 @@ BACKEND_IMAGE=reg.example.com/ns/be:abc WEB_IMAGE=reg.example.com/ns/web:abc doc
 ```
 Expected: `DEFAULT_OK`；替换后 backend/migrate 显示 `reg.example.com/ns/be:abc`，web 显示 `reg.example.com/ns/web:abc`；不设变量时仍为 `:local`。
 
-- [ ] **Step 2: 在 `.env.example` 增加 ACR 非敏感项**
+- [x] **Step 2: 在 `.env.example` 增加 ACR 非敏感项**
 
 在 `APP_TIMEZONE` 之后追加：
 
@@ -81,7 +81,7 @@ ACR_REGISTRY=
 ACR_NAMESPACE=
 ```
 
-- [ ] **Step 3: 写 `deploy/remote-deploy.sh`**
+- [x] **Step 3: 写 `deploy/remote-deploy.sh`**
 
 要求（实现者按此写，变量名与退出码必须一致）：
 
@@ -109,8 +109,8 @@ health() {
 }
 
 deploy() {
-  docker compose pull backend migrate web
-  docker compose up -d --no-build --remove-orphans
+  docker compose pull backend migrate web || return 1
+  docker compose up -d --no-build --remove-orphans || return 1
 }
 
 if deploy && health; then
@@ -132,7 +132,7 @@ exit 1
 
 > 注：`deploy` 函数里 `docker compose pull` 或 `up` 非 0 会因 `set -e` 让 `if deploy && health` 的 `deploy` 返回非 0 而进入失败分支（在 `if` 条件中不会直接中止脚本）。首次无 `.image_tag` 时 `PREV_TAG` 为空，只退出 1。`.image_tag` 只在成功后写入。脚本需 `chmod +x`。
 
-- [ ] **Step 4: 用 stub 脚本本地验证 `remote-deploy.sh` 行为（不接触真实 Docker）**
+- [x] **Step 4: 用 stub 脚本本地验证 `remote-deploy.sh` 行为（不接触真实 Docker）**
 
 在临时目录创建 stub `docker` 与 `curl`（放在 `PATH` 前面），分别模拟：
 1. `pull`/`up`/健康检查都成功 → 退出 0，`.image_tag` 写入 `<TAG>`；
@@ -142,7 +142,7 @@ exit 1
 记录命令与输出（作为验证证据）；不要把 stub 文件提交进仓库（可放 `/tmp/` 或 `deploy/tests/` 仅本地）。
 另运行 `bash -n deploy/remote-deploy.sh` 通过。
 
-- [ ] **Step 5: 写 `.github/workflows/ci-cd.yml`**
+- [x] **Step 5: 写 `.github/workflows/ci-cd.yml`**
 
 ```yaml
 name: CI/CD
@@ -267,7 +267,7 @@ jobs:
 
 > 实现注意：`backend-test` 的测试不需要真实 `APP_MASTER_KEY`（`conftest.py` 提供固定测试密钥与 sqlite）；`setup-uv`、`pnpm/action-setup` 等 Action 版本按实际可用版本锁定（可改为 commit SHA，以满足“尽量固定版本”的设计要求，至少使用主版本标签）。若 `pnpm/action-setup` 与 `corepack` 冲突，删除其中一种。
 
-- [ ] **Step 6: 校验工作流与脚本**
+- [x] **Step 6: 校验工作流与脚本**
 
 Run:
 ```bash
@@ -277,11 +277,11 @@ bash -n deploy/remote-deploy.sh && echo "SH_OK"
 ```
 Expected: `YAML_OK`（或说明无 PyYAML）、`SH_OK`；actionlint 不可用时明确记录跳过原因。
 
-- [ ] **Step 7: 更新 `README.md` 增加 CI/CD 章节**
+- [x] **Step 7: 更新 `README.md` 增加 CI/CD 章节**
 
 内容：触发规则（PR/合并 main）、Jobs 顺序、GitHub Secrets 清单（`ACR_REGISTRY`、`ACR_NAMESPACE`、`ACR_USERNAME`、`ACR_PASSWORD`、`ECS_HOST`、`ECS_USER`、`ECS_SSH_KEY`、`ECS_SSH_KNOWN_HOSTS`、`ECS_DEPLOY_DIR`）、ECS 一次性准备（Docker + compose v2、部署用户 docker 组、非 git 部署目录、`.env` 含 `ACR_REGISTRY`/`ACR_NAMESPACE`、放行 80、生成专用 SSH 密钥并 `ssh-keyscan -H <IP>` 得到 known_hosts、Actions 已启用）、首次部署无自动回滚说明、回滚只恢复镜像不回退迁移、排障（`docker compose ps -a`、`docker compose logs migrate`、`.image_tag`、`docker login` 凭据过期时重新登录）。
 
-- [ ] **Step 8: 提交**
+- [x] **Step 8: 提交**
 
 ```bash
 git add docker-compose.yml .env.example deploy/remote-deploy.sh .github/workflows/ci-cd.yml README.md \

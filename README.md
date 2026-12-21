@@ -108,3 +108,49 @@ docker compose exec web nginx -t
 
 - 根目录 `.env` 的 `MYSQL_ROOT_PASSWORD=root` 与 `backend/.env` 默认 `DATABASE_URL`（`root:root@127.0.0.1:3307`）一致；若改了密码需同步改 `backend/.env`。
 - 若之前用旧版 compose 起过 MySQL 容器（匿名卷），执行一次 `docker compose down`（不带 `-v`）再 `docker compose up -d mysql`；新 compose 使用具名卷 `mysql_data`，首次启动会初始化全新库并创建 `MYSQL_USER`，旧匿名卷中的数据不迁移。
+
+## CI/CD 自动化部署（GitHub Actions）
+
+工作流 `.github/workflows/ci-cd.yml`：
+
+| 触发 | 运行内容 |
+|------|----------|
+| PR → `main` | `backend-test`（uv + pytest）、`frontend-test`（pnpm test/type-check/build） |
+| push `main` | 上面两个测试 → `build-push`（构建 `linux/amd64` 的 backend / web 镜像，tag 为提交 SHA + `latest`，推阿里云 ACR）→ `deploy`（scp `docker-compose.yml` 与 `deploy/remote-deploy.sh` 到 ECS，SSH 执行部署） |
+
+`deploy` 在 ECS 部署目录执行 `remote-deploy.sh <SHA>`：从服务器 `.env` 读取 `ACR_REGISTRY`/`ACR_NAMESPACE` → `docker compose pull backend migrate web` → `docker compose up -d --no-build --remove-orphans`（compose 会等待 `migrate` 成功退出）→ 轮询 `http://127.0.0.1/api/health` 最多 120 秒 → 成功写 `.image_tag`；失败时若有上一个成功 tag 会自动用旧镜像重拉并重新部署，但最终仍以失败退出让 Actions 标红。脚本不修改 `.env`、不 `down`、不删数据卷。
+
+### GitHub Secrets / Variables 清单
+
+在仓库 Settings → Secrets and variables → Actions 配置（仓库为 public，所有凭据只能放这里或服务器本地）：
+
+| 名称 | 类型 | 说明 |
+|------|------|------|
+| `ACR_REGISTRY` | Secret | 如 `registry.cn-hangzhou.aliyuncs.com` |
+| `ACR_NAMESPACE` | Secret | ACR 命名空间（需预先创建仓库 `deepseek-chat-backend`、`deepseek-chat-web`） |
+| `ACR_USERNAME` | Secret | 阿里云账号或 RAM 用户 |
+| `ACR_PASSWORD` | Secret | ACR 固定密码 |
+| `ECS_HOST` | Secret | ECS 公网 IP |
+| `ECS_USER` | Secret | SSH 部署用户（在 `docker` 组中，不用 sudo） |
+| `ECS_SSH_KEY` | Secret | 部署专用 SSH 私钥（ed25519） |
+| `ECS_SSH_KNOWN_HOSTS` | Secret | `ssh-keyscan -H <ECS_HOST>` 的输出 |
+| `ECS_DEPLOY_DIR` | Secret 或 Variable | 如 `/opt/deepseek-chat` |
+
+### ECS 一次性准备（Ubuntu 22.04）
+
+1. 安装 Docker Engine 与 docker compose v2；把部署用户加入 `docker` 组并重新登录（`docker ps` 无需 sudo）。
+2. 创建**非 git 的独立部署目录**（如 `/opt/deepseek-chat`），属主为部署用户、可写（scp 会写入 `docker-compose.yml` 与 `remote-deploy.sh`）。若在旧 git clone 目录里运行过，只需把 `.env` 复制到新目录（数据在具名卷 `mysql_data` 中，与目录无关）。
+3. 在部署目录放入 `.env`（参照 `.env.example`，填好 `APP_MASTER_KEY`、MySQL 密码，并增加非敏感项 `ACR_REGISTRY`、`ACR_NAMESPACE`），权限 600。
+4. 安全组放行 80 端口；确认服务器有 `curl`。
+5. 生成部署专用 SSH 密钥对（建议单独 ed25519），公钥写入部署用户的 `~/.ssh/authorized_keys`；在本地执行 `ssh-keyscan -H <ECS_HOST>` 将输出存入 `ECS_SSH_KNOWN_HOSTS`。
+6. 确认仓库 Settings → Actions → General 已启用 Actions。
+7. 首次流水线部署前可先手动在该目录执行一次 `docker compose up -d --build` 初始化数据卷（可选）。
+
+### 触发、回滚与排障
+
+- 合并到 `main` 即自动部署；在 GitHub Actions 页面查看 `CI/CD` 工作流的 `build-push` 与 `deploy` 结果。
+- **回滚**：部署脚本在健康检查失败时自动切回 `.image_tag` 中记录的上一个 tag。注意回滚只恢复镜像，**不回退数据库迁移**（Alembic 只向前）；若旧镜像与已执行的新迁移不兼容，需人工处理。
+- **首次流水线部署**没有旧 tag，失败不会自动回滚，需按 `docker compose logs` 排查后手动处理。
+- 排障：`docker compose ps -a`、`docker compose logs -f backend web migrate`、`cat .image_tag`、`docker compose exec web nginx -t`。
+- ACR 密码轮换后需更新 GitHub Secret，并在 ECS 上重新 `docker login`（`~/.docker/config.json` 里的旧凭据会失效）；`~/.docker/config.json` 权限应为 600。
+- 手动强制重跑迁移：`docker compose run --rm migrate`。
