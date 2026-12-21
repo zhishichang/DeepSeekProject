@@ -68,7 +68,7 @@
 
 ---
 
-- [ ] **Step 1: 写后端 `.dockerignore`**
+- [x] **Step 1: 写后端 `.dockerignore`**
 
 ```dockerignore
 .venv
@@ -80,12 +80,12 @@ __pycache__
 tests
 ```
 
-- [ ] **Step 2: 写 `backend/docker-entrypoint.sh`（等待 MySQL 后 exec）**
+- [x] **Step 2: 写 `backend/docker-entrypoint.sh`（等待 MySQL 后 exec）**
 
 行为：`set -eu`；从 `DATABASE_URL` 解析 `host:port`（`urllib.parse.urlsplit`，兼容 `mysql+aiomysql://user:pass@mysql:3306/db`；非 `mysql` 开头则直接跳过），用 `socket.create_connection((host, port), timeout=2)` 每 2 秒重试，最长 60 秒；成功或超时后 `exec "$@"`（超时以非 0 退出，由 `restart` 策略重试）。等待逻辑写成 heredoc 的内联 Python（`python - <<'PY' ... PY`），不新增依赖库。脚本需 `chmod +x` 并在 Dockerfile 中 `COPY` 为 `/usr/local/bin/docker-entrypoint.sh`。
 > 实现决定：只等 TCP 端口就绪（MySQL 容器已用 `mysqladmin ping` healthcheck 保证 service_healthy；此处只覆盖宿主机重启后 compose 不按 `depends_on` 排序的窗口），不做认证级探测以避免依赖额外库。
 
-- [ ] **Step 3: 写 `backend/Dockerfile`**
+- [x] **Step 3: 写 `backend/Dockerfile`**
 
 - 基础镜像 `python:3.12-slim`，从 `ghcr.io/astral-sh/uv:0.11`（与本地 `uv 0.11.x` 兼容；执行时按锁文件能否 `--frozen` 安装为准，必要时改为具体版本标签）复制 `uv`/`uvx`。
 - `WORKDIR /app`；设置 `UV_COMPILE_BYTECODE=1`、`UV_LINK_MODE=copy`、`PYTHONUNBUFFERED=1`。
@@ -96,7 +96,7 @@ tests
   - 注意：`uv run` 在容器内需能找到项目/虚拟环境；如 `uv run --no-sync` 因离线或权限失败，可直接用 `/app/.venv/bin/uvicorn ...`（实现时以 `docker build` 后 `docker run --rm <image> uvicorn --version` 验证）。
 - `HEALTHCHECK` 用 Python 标准库请求 `http://127.0.0.1:8000/api/health`（`urllib.request.urlopen(..., timeout=2)`，非 200 则 `sys.exit(1)`）。
 
-- [ ] **Step 4: 写 `frontend/.dockerignore`**
+- [x] **Step 4: 写 `frontend/.dockerignore`**
 
 ```dockerignore
 node_modules
@@ -107,7 +107,7 @@ dist
 
 > 注：`tsconfig.app.json` 的 include 为 `src/**/*.ts`（含 `src/__tests__/*.spec.ts`），`pnpm build` 的 `vue-tsc -b` 会类型检查测试文件；而 `--frozen-lockfile` 默认安装 devDependencies（含 vitest 类型），所以排除 `*.spec.ts` 是安全的——实现时以 `pnpm build` 成功为准。
 
-- [ ] **Step 5: 写 `frontend/nginx.conf`（完整主配置）**
+- [x] **Step 5: 写 `frontend/nginx.conf`（完整主配置）**
 
 要求（可自行在合理范围内调整格式，但以下指令值必须一致）：
 
@@ -200,13 +200,13 @@ http {
 
 > 说明：`location = /api/session` 精确匹配优先于 `/api/` 前缀；SSE 正则 location 必须重复 `limit_req`（不继承）。`proxy_pass http://backend_up;` 不带 URI 以保留原始 `$request_uri`。验证：`docker run --rm -v $PWD/frontend/nginx.conf:/etc/nginx/nginx.conf:ro nginx:1.28-alpine nginx -t`（或构建后 `docker compose run --rm web nginx -t`）应输出语法 OK；`nginx:alpine` 用户与 pid 路径若与 `user nginx;` 不符时按实际镜像调整（`nginx -V` 或镜像默认 `nginx.conf` 为准）。
 
-- [ ] **Step 6: 写 `frontend/Dockerfile`（多阶段）**
+- [x] **Step 6: 写 `frontend/Dockerfile`（多阶段）**
 
 - 构建阶段：`FROM node:22-alpine AS build`；`WORKDIR /app`；启用 pnpm（`corepack enable` 或 `npm i -g pnpm@<与本地 pnpm 12.x 相容的版本>`；lockfile 为 9.0，pnpm 9/10 均可 `--frozen-lockfile`，执行时以实际安装成功为准）；`COPY package.json pnpm-lock.yaml ./`；`RUN pnpm install --frozen-lockfile`；`COPY . .`；`RUN pnpm build`。
 - 运行阶段：`FROM nginx:1.28-alpine`；`COPY --from=build /app/dist /usr/share/nginx/html`；`COPY nginx.conf /etc/nginx/nginx.conf`；`EXPOSE 80`。可按需 `RUN rm -f /etc/nginx/conf.d/default.conf`（完整主配置已不 include conf.d，可省）。
 - 不在镜像里放 `node_modules` 或源码。
 
-- [ ] **Step 7: 写根目录 `.env.example`**
+- [x] **Step 7: 写根目录 `.env.example`**
 
 ```dotenv
 # ===== MySQL =====
@@ -231,7 +231,7 @@ HTTP_PORT=80
 
 > 注：`MYSQL_PASSWORD` 不要用 `#`、`$`、`@`、`/`、`:` 等会在 URL 或 compose 中出问题的字符（`.env` 注释写明推荐仅字母数字）。
 
-- [ ] **Step 8: 重写 `docker-compose.yml` 为全栈**
+- [x] **Step 8: 重写 `docker-compose.yml` 为全栈**
 
 ```yaml
 services:
@@ -331,7 +331,7 @@ volumes:
 > 注 3：`healthcheck` 用 `CMD python -c ...` 列表形式避免 shell 引号问题；`$$MYSQL_ROOT_PASSWORD` 在 compose 中双 `$` 转义为容器内环境变量。
 > 注 4：根目录 `.env` 被 compose 自动读取；不要提交 `.env`。
 
-- [ ] **Step 9: 校验 compose 配置（无需启动）**
+- [x] **Step 9: 校验 compose 配置（无需启动）**
 
 Run:
 ```bash
@@ -340,7 +340,7 @@ docker compose config -q && echo CONFIG_OK
 ```
 Expected: `CONFIG_OK`（无输出即通过）。再验证缺变量报错：`docker compose --env-file /dev/null config -q` 应因 `${...:?}` 报错并给出中文提示。
 
-- [ ] **Step 10: 构建并启动全栈**
+- [x] **Step 10: 构建并启动全栈**
 
 Run（首次构建需拉取镜像，可能数分钟）：
 ```bash
@@ -348,7 +348,7 @@ docker compose up -d --build
 ```
 Expected: `docker compose ps -a` 显示 `mysql` healthy、`migrate` Exited (0)、`backend` healthy、`web` healthy/Up。
 
-- [ ] **Step 11: 验证 API 与静态站点**
+- [x] **Step 11: 验证 API 与静态站点**
 
 Run:
 ```bash
@@ -358,7 +358,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1/c/abc  # SPA fallback
 ```
 Expected: 第一行 `{"status":"ok"}`；第二、三行 `200`。
 
-- [ ] **Step 12: 验证端口暴露与限流**
+- [x] **Step 12: 验证端口暴露与限流**
 
 Run:
 ```bash
@@ -368,7 +368,7 @@ for i in $(seq 1 60); do curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0
 ```
 Expected: `backend` 无宿主端口；`mysql` 为 `127.0.0.1:3307`；限流循环中出现 `429`（且其余为 `200`），而不是 503。
 
-- [ ] **Step 13: 验证重启后自愈（entrypoint 等待）**
+- [x] **Step 13: 验证重启后自愈（entrypoint 等待）**
 
 Run:
 ```bash
@@ -383,7 +383,7 @@ curl -s http://127.0.0.1/api/health
 ```
 Expected: 最终 `{"status":"ok"}`，`backend` 与 `web` healthy。
 
-- [ ] **Step 14: 验证持久化与数据卷**
+- [x] **Step 14: 验证持久化与数据卷**
 
 Run:
 ```bash
@@ -395,7 +395,7 @@ docker compose exec -T mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "SHOW TABL
 ```
 Expected: 两次都能看到 `alembic_version`、`users`、`browser_sessions`、`conversations`、`messages` 表（`migrate` 已执行且 volume 持久化）。
 
-- [ ] **Step 15: 更新 `README.md`（容器化部署章节）**
+- [x] **Step 15: 更新 `README.md`（容器化部署章节）**
 
 新增章节「容器化部署（服务器，单机 Docker Compose）」：
 - 拓扑：4 服务 + 具名卷 `mysql_data` + 一次性 `migrate`；只有 `web` 的 80 端口对外；MySQL 仅 `127.0.0.1:3307`。
@@ -407,7 +407,7 @@ Expected: 两次都能看到 `alembic_version`、`users`、`browser_sessions`、
 - 本地开发兼容：`docker compose up -d mysql` 仍可用；若之前起过旧版 mysql 容器，先 `docker compose down`（不带 `-v`）再 `up`；根目录 `.env` 的 `MYSQL_ROOT_PASSWORD=root` 与 `backend/.env` 默认 `DATABASE_URL` 一致。
 - 故障排查：`docker compose logs -f backend web mysql`、`docker compose ps`、`nginx -t`。
 
-- [ ] **Step 16: 自检提交前确认无密钥入库与无多余文件**
+- [x] **Step 16: 自检提交前确认无密钥入库与无多余文件**
 
 Run:
 ```bash
@@ -417,7 +417,7 @@ git ls-files --others --exclude-standard | grep -E "(^|/)\.env$" || true   # .en
 ```
 Expected: 只有计划内新增/修改文件；`.env` 未出现在待提交列表（`.gitignore` 已忽略）。
 
-- [ ] **Step 17: 提交**
+- [x] **Step 17: 提交**
 
 ```bash
 git add backend/Dockerfile backend/docker-entrypoint.sh backend/.dockerignore \
