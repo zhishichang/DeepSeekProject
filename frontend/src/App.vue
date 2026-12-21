@@ -18,8 +18,11 @@ onMounted(() => session.fetchSession())
 
 watch(
   () => session.authenticated,
-  (v) => {
-    if (v) chat.loadConversations()
+  (v, old) => {
+    if (v) {
+      chat.loadConversations()
+      if (old === false) router.replace('/')
+    }
   },
 )
 
