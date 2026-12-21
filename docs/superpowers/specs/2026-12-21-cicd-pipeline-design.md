@@ -130,6 +130,7 @@ push main ──▶ [ci] backend-test ─┐
   - `docker/build-push-action` 两次（或矩阵）：
     - backend：context `./backend`，tags `${ACR_REGISTRY}/${ACR_NAMESPACE}/deepseek-chat-backend:${GITHUB_SHA}` 与 `:latest`，`platforms: linux/amd64`，`push: true`，缓存 `type=gha`
     - web：context `./frontend`，tags `${ACR_REGISTRY}/${ACR_NAMESPACE}/deepseek-chat-web:${GITHUB_SHA}` 与 `:latest`
+    - 两个构建都设置 `provenance: false`、`sbom: false`：buildx 默认附带的 OCI provenance 证明清单包含 `application/vnd.oci.empty.v1+json` 描述符，阿里云 ACR 个人版会拒绝（`denied: unknown manifest class for application/vnd.oci.empty.v1+json`）。
   - 产物输出 `tag=${{ github.sha }}`（部署用 SHA tag 而非 latest）。
 - **Job `deploy`**（`needs: build-push`，`if: github.event_name == 'push' && github.ref == 'refs/heads/main'`，`environment: production` 可选、不设人工审批）：
   - `actions/checkout`
