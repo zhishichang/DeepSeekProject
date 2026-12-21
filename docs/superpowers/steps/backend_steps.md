@@ -20,14 +20,14 @@
 目标：uv 工程可运行、`GET /api/health` 通过测试、docker-compose MySQL 就绪、README 含本地启动步骤。
 
 ### B1-1 提交文档基线
-- [ ] （仓库根）`git add docs && git commit -m "docs: design spec and task lists"`。**完成标准**：提交成功（若 docs 无变更可跳过）。
+- [x] （仓库根）`git add docs && git commit -m "docs: design spec and task lists"`。**完成标准**：提交成功（若 docs 无变更可跳过）。
 
 ### B1-2 初始化 uv 后端工程
-- [ ] （仓库根）`mkdir -p backend/app backend/tests`
-- [ ] `cd backend && uv init --bare --python 3.12 --name deepseek-chat-backend`
-- [ ] `uv add fastapi "uvicorn[standard]" sqlalchemy aiomysql pymysql alembic httpx cryptography pydantic-settings`
-- [ ] `uv add --dev pytest pytest-asyncio aiosqlite`
-- [ ] 在 `backend/pyproject.toml` 加：
+- [x] （仓库根）`mkdir -p backend/app backend/tests`
+- [x] `cd backend && uv init --bare --python 3.12 --name deepseek-chat-backend`
+- [x] `uv add fastapi "uvicorn[standard]" sqlalchemy aiomysql pymysql alembic httpx cryptography pydantic-settings`
+- [x] `uv add --dev pytest pytest-asyncio aiosqlite`
+- [x] 在 `backend/pyproject.toml` 加：
 
 ```toml
 [tool.pytest.ini_options]
@@ -35,11 +35,11 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 ```
 
-- [ ] 创建空文件 `backend/app/__init__.py`、`backend/tests/__init__.py`。
-- [ ] **完成标准**：`uv run python -c "import fastapi, sqlalchemy, httpx, cryptography, pydantic_settings; print('ok')"` 输出 `ok`。
+- [x] 创建空文件 `backend/app/__init__.py`、`backend/tests/__init__.py`。
+- [x] **完成标准**：`uv run python -c "import fastapi, sqlalchemy, httpx, cryptography, pydantic_settings; print('ok')"` 输出 `ok`。
 
 ### B1-3 写健康检查失败测试与 conftest
-- [ ] 创建 `backend/tests/conftest.py`：
+- [x] 创建 `backend/tests/conftest.py`：
 
 ```python
 import base64
@@ -64,7 +64,7 @@ def client(app_settings):
         yield c
 ```
 
-- [ ] 创建 `backend/tests/test_health.py`：
+- [x] 创建 `backend/tests/test_health.py`：
 
 ```python
 def test_health(client):
@@ -72,13 +72,13 @@ def test_health(client):
     assert r.status_code == 200 and r.json() == {"status": "ok"}
 ```
 
-- [ ] **完成标准**：两个文件已保存。
+- [x] **完成标准**：两个文件已保存。
 
 ### B1-4 确认失败
-- [ ] 运行：`uv run pytest -q`。**完成标准**：失败，原因是 `app.config` 或 `app.main` 不存在。
+- [x] 运行：`uv run pytest -q`。**完成标准**：失败，原因是 `app.config` 或 `app.main` 不存在。
 
 ### B1-5 实现 `app/config.py`
-- [ ] 创建 `backend/app/config.py`：`class Settings(BaseSettings)`，`model_config = SettingsConfigDict(env_file=".env", extra="ignore")`，字段与默认值：
+- [x] 创建 `backend/app/config.py`：`class Settings(BaseSettings)`，`model_config = SettingsConfigDict(env_file=".env", extra="ignore")`，字段与默认值：
   - `database_url: str = "mysql+aiomysql://root:root@127.0.0.1:3307/deepseek_chat"`
   - `app_master_key: str = ""`
   - `deepseek_base_url: str = "https://api.deepseek.com"`
@@ -86,16 +86,16 @@ def test_health(client):
   - `session_ttl_days: int = 30`
   - `max_conversations: int = 200`
   - `user_message_limit: int = 32768`
-- [ ] **完成标准**：文件已保存。
+- [x] **完成标准**：文件已保存。
 
 ### B1-6 实现 `app/main.py`
-- [ ] 创建 `backend/app/main.py`：
+- [x] 创建 `backend/app/main.py`：
   - `def create_app(settings: Settings | None = None) -> FastAPI`：`settings = settings or Settings()`；`lifespan`（`@asynccontextmanager`）中 `engine = create_async_engine(settings.database_url, ...)`（mysql 时 `pool_pre_ping=True, pool_recycle=3600`）、`sessionmaker = async_sessionmaker(engine, expire_on_commit=False)`；`app.state.settings = settings`、`app.state.engine = engine`、`app.state.sessionmaker = sessionmaker`；yield 后 `await engine.dispose()`；`app = FastAPI(lifespan=lifespan)`；
   - `@app.get("/api/health")` → `{"status": "ok"}`。
-- [ ] 运行：`uv run pytest -q`。**完成标准**：1 passed。
+- [x] 运行：`uv run pytest -q`。**完成标准**：1 passed。
 
 ### B1-7 创建 docker-compose、.gitignore、.env.example、README
-- [ ] `docker-compose.yml`（仓库根）：
+- [x] `docker-compose.yml`（仓库根）：
 
 ```yaml
 services:
@@ -108,8 +108,8 @@ services:
     command: --default-authentication-plugin=mysql_native_password --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
 ```
 
-- [ ] `.gitignore`（仓库根）：`node_modules/`、`dist/`、`.venv/`、`__pycache__/`、`.env`、`*.pyc`、`.pytest_cache/`、`.coverage`。
-- [ ] `backend/.env.example`：
+- [x] `.gitignore`（仓库根）：`node_modules/`、`dist/`、`.venv/`、`__pycache__/`、`.env`、`*.pyc`、`.pytest_cache/`、`.coverage`。
+- [x] `backend/.env.example`：
   ```
   DATABASE_URL=mysql+aiomysql://root:root@127.0.0.1:3307/deepseek_chat
   APP_MASTER_KEY=<base64 32字节>
@@ -117,12 +117,12 @@ services:
   DEEPSEEK_BASE_URL=https://api.deepseek.com
   ```
   注释写明生成命令：`python3 -c "import os,base64;print(base64.b64encode(os.urandom(32)).decode())"`。
-- [ ] `README.md`（仓库根）写「本地开发」：`docker compose up -d mysql`；后端 `cp .env.example .env`（填 APP_MASTER_KEY）、`uv sync`、`uv run alembic upgrade head`、`uv run uvicorn app.main:app --reload --port 8000`；前端 `cd frontend && pnpm install && pnpm dev`。
-- [ ] **完成标准**：文件已保存；`docker compose up -d mysql && sleep 8 && docker compose ps` 显示 mysql 处于 running/healthy。
+- [x] `README.md`（仓库根）写「本地开发」：`docker compose up -d mysql`；后端 `cp .env.example .env`（填 APP_MASTER_KEY）、`uv sync`、`uv run alembic upgrade head`、`uv run uvicorn app.main:app --reload --port 8000`；前端 `cd frontend && pnpm install && pnpm dev`。
+- [x] **完成标准**：文件已保存；`docker compose up -d mysql && sleep 8 && docker compose ps` 显示 mysql 处于 running/healthy。
 
 ### B1-8 验证并提交
-- [ ] `uv run pytest -q` → 1 passed。
-- [ ] （仓库根）`git status` 检查无 `.env`/`.venv` 被跟踪；`git add -A && git commit -m "chore(backend): repo skeleton, config and health check"`。**完成标准**：提交成功。
+- [x] `uv run pytest -q` → 1 passed。
+- [x] （仓库根）`git status` 检查无 `.env`/`.venv` 被跟踪；`git add -A && git commit -m "chore(backend): repo skeleton, config and health check"`。**完成标准**：提交成功。
 
 ---
 
@@ -131,7 +131,7 @@ services:
 目标：`hash_key` / `encrypt_key` / `decrypt_key` / `new_token` 与 `Settings.master_key_bytes()`，全部有测试。
 
 ### B2-1 写失败测试
-- [ ] 创建 `backend/tests/test_security.py`：
+- [x] 创建 `backend/tests/test_security.py`：
 
 ```python
 import base64, os, pytest
@@ -161,13 +161,13 @@ def test_master_key_bytes_rejects_bad_length():
     with pytest.raises(ValueError): s.master_key_bytes()
 ```
 
-- [ ] **完成标准**：文件已保存。
+- [x] **完成标准**：文件已保存。
 
 ### B2-2 确认失败
-- [ ] `uv run pytest tests/test_security.py -q`。**完成标准**：`ModuleNotFoundError: No module named 'app.security'`。
+- [x] `uv run pytest tests/test_security.py -q`。**完成标准**：`ModuleNotFoundError: No module named 'app.security'`。
 
 ### B2-3 给 `Settings` 加 `master_key_bytes`
-- [ ] 在 `backend/app/config.py` 的 `Settings` 中加方法：
+- [x] 在 `backend/app/config.py` 的 `Settings` 中加方法：
 
 ```python
 def master_key_bytes(self) -> bytes:
@@ -178,15 +178,15 @@ def master_key_bytes(self) -> bytes:
 ```
 
 ### B2-4 实现 `app/security.py`
-- [ ] 创建 `backend/app/security.py`：
+- [x] 创建 `backend/app/security.py`：
   - `hash_key(s: str) -> str`：`hashlib.sha256(s.encode()).hexdigest()`；
   - `encrypt_key(plaintext: str, master_key: bytes) -> bytes`：`nonce = os.urandom(12)`；`ct = AESGCM(master_key).encrypt(nonce, plaintext.encode(), None)`；返回 `nonce + ct`（ct 含 16 字节 tag）；
   - `decrypt_key(blob: bytes, master_key: bytes) -> str`：`nonce, ct = blob[:12], blob[12:]`；`AESGCM(master_key).decrypt(nonce, ct, None).decode()`；
   - `new_token() -> str`：`secrets.token_urlsafe(32)`。
-- [ ] **完成标准**：`uv run pytest tests/test_security.py -q` → 5 passed。
+- [x] **完成标准**：`uv run pytest tests/test_security.py -q` → 5 passed。
 
 ### B2-5 提交
-- [ ] `git add backend && git commit -m "feat(backend): key hashing, AES-GCM encryption, session tokens"`。**完成标准**：提交成功。
+- [x] `git add backend && git commit -m "feat(backend): key hashing, AES-GCM encryption, session tokens"`。**完成标准**：提交成功。
 
 ---
 
@@ -195,7 +195,7 @@ def master_key_bytes(self) -> bytes:
 目标：`User`、`BrowserSession`、`Conversation`、`Message` 四张表可建、可读写、级联删除；Alembic 初始迁移可升可降。
 
 ### B3-1 写失败测试
-- [ ] 创建 `backend/tests/test_models.py`：
+- [x] 创建 `backend/tests/test_models.py`：
 
 ```python
 from datetime import timedelta
@@ -222,49 +222,49 @@ async def test_models_roundtrip_and_cascade(db_session):
     assert (await db_session.scalar(select(func.count()).select_from(Message))) == 0
 ```
 
-- [ ] **完成标准**：文件已保存。
+- [x] **完成标准**：文件已保存。
 
 ### B3-2 确认失败
-- [ ] `uv run pytest tests/test_models.py -q` → `app.db` 不存在。
+- [x] `uv run pytest tests/test_models.py -q` → `app.db` 不存在。
 
 ### B3-3 实现 `app/db.py`
-- [ ] 创建 `backend/app/db.py`：
+- [x] 创建 `backend/app/db.py`：
   - `utcnow() -> datetime`：`datetime.now(timezone.utc).replace(tzinfo=None)`；
   - `make_engine(url: str) -> AsyncEngine`：mysql 用 `pool_pre_ping=True, pool_recycle=3600`；sqlite 直接 `create_async_engine(url)`；
   - `make_sessionmaker(engine) -> async_sessionmaker[AsyncSession]`：`expire_on_commit=False`；
   - `class Base(DeclarativeBase): pass`。
 
 ### B3-4 实现 `app/models.py`
-- [ ] 创建 `backend/app/models.py`（SQLAlchemy 2 `Mapped`/`mapped_column`；MySQL 长文本用 `Text().with_variant(MEDIUMTEXT(), "mysql")`；时间默认 `default=utcnow`）：
+- [x] 创建 `backend/app/models.py`（SQLAlchemy 2 `Mapped`/`mapped_column`；MySQL 长文本用 `Text().with_variant(MEDIUMTEXT(), "mysql")`；时间默认 `default=utcnow`）：
   - `User`（表 `users`）：`id: Mapped[str]` PK `String(64)`；`api_key_encrypted: Mapped[bytes]` `LargeBinary`；`created_at`；`last_seen_at`；
   - `BrowserSession`（`browser_sessions`）：`token_hash: Mapped[str]` PK `String(64)`；`user_id: Mapped[str]` `ForeignKey("users.id", ondelete="CASCADE")`；`expires_at`；
   - `Conversation`（`conversations`）：`id: Mapped[str]` PK `String(36)`；`user_id` FK；`title: Mapped[str]` `String(255)` `default="新对话"`；`created_at`；`updated_at`；`__table_args__ = (Index("ix_conversations_user_updated", "user_id", "updated_at"),)`；
   - `Message`（`messages`）：`id: Mapped[str]` PK `String(36)`；`conversation_id` FK `ondelete="CASCADE"`；`role: Mapped[str]` `String(16)`；`content: Mapped[str]`；`reasoning_content: Mapped[str | None]` nullable；`meta: Mapped[dict | None]` `JSON` nullable；`created_at`；索引 `(conversation_id, created_at)`。
-- [ ] 修改 `backend/app/main.py` 的 lifespan：改用 `make_engine`/`make_sessionmaker`；若 `settings.database_url.startswith("sqlite")` 则在 lifespan 内 `async with engine.begin() as conn: await conn.run_sync(Base.metadata.create_all)`（用 `from app import models  # noqa: F401` 确保模型注册）。
-- [ ] **完成标准**：`uv run python -c "import app.models"` 无报错。
+- [x] 修改 `backend/app/main.py` 的 lifespan：改用 `make_engine`/`make_sessionmaker`；若 `settings.database_url.startswith("sqlite")` 则在 lifespan 内 `async with engine.begin() as conn: await conn.run_sync(Base.metadata.create_all)`（用 `from app import models  # noqa: F401` 确保模型注册）。
+- [x] **完成标准**：`uv run python -c "import app.models"` 无报错。
 
 ### B3-5 更新 conftest（`db_path`、`db_session`）
-- [ ] 在 `backend/tests/conftest.py` 增加：
+- [x] 在 `backend/tests/conftest.py` 增加：
   - `db_path(app_settings) -> str`：从 `app_settings.database_url` 去掉 `sqlite+aiosqlite:///` 前缀返回文件路径；
   - `db_session(app_settings)`（async fixture）：`engine = make_engine(app_settings.database_url)`；`async with engine.begin() as conn: await conn.run_sync(Base.metadata.create_all)`；`Session = make_sessionmaker(engine)`；`async with Session() as s: yield s`；结束时 `await engine.dispose()`。
   - 注意：测试中访问 sqlite 可用 stdlib `sqlite3.connect(db_path)` 做断言。
-- [ ] 运行：`uv run pytest tests/test_models.py -q`。**完成标准**：1 passed。
+- [x] 运行：`uv run pytest tests/test_models.py -q`。**完成标准**：1 passed。
 
 ### B3-6 初始化 Alembic 并生成迁移
-- [ ] `uv run alembic init alembic`
-- [ ] 修改 `backend/alembic/env.py`：`from app.config import Settings`、`from app.db import Base`、`from app import models  # noqa`；`target_metadata = Base.metadata`；迁移 URL = `Settings().database_url.replace("+aiomysql", "+pymysql")`（填入 `config.set_main_option("sqlalchemy.url", url)`，去掉 ini 里的硬编码）。
-- [ ] `uv run alembic revision --autogenerate -m "initial schema"`，检查 `alembic/versions/*_initial_schema.py` 含 4 张表（`users`、`browser_sessions`、`conversations`、`messages`）与索引、级联外键、`MEDIUMTEXT`。
-- [ ] **完成标准**：生成迁移文件保存且无多余表。
+- [x] `uv run alembic init alembic`
+- [x] 修改 `backend/alembic/env.py`：`from app.config import Settings`、`from app.db import Base`、`from app import models  # noqa`；`target_metadata = Base.metadata`；迁移 URL = `Settings().database_url.replace("+aiomysql", "+pymysql")`（填入 `config.set_main_option("sqlalchemy.url", url)`，去掉 ini 里的硬编码）。
+- [x] `uv run alembic revision --autogenerate -m "initial schema"`，检查 `alembic/versions/*_initial_schema.py` 含 4 张表（`users`、`browser_sessions`、`conversations`、`messages`）与索引、级联外键、`MEDIUMTEXT`。
+- [x] **完成标准**：生成迁移文件保存且无多余表。
 
 ### B3-7 验证 MySQL 迁移
-- [ ] （仓库根）`docker compose up -d mysql && sleep 8`
-- [ ] `cd backend && cp .env.example .env`（把 `APP_MASTER_KEY` 替换为生成的 32 字节 base64）。
-- [ ] `uv run alembic upgrade head`，然后 `uv run alembic downgrade base && uv run alembic upgrade head`。
-- [ ] （仓库根）`docker compose exec -T mysql mysql -uroot -proot deepseek_chat -e "SHOW TABLES"`。**完成标准**：列出 `alembic_version` + 4 张业务表。
-- [ ] `uv run pytest -q` → 全绿。
+- [x] （仓库根）`docker compose up -d mysql && sleep 8`
+- [x] `cd backend && cp .env.example .env`（把 `APP_MASTER_KEY` 替换为生成的 32 字节 base64）。
+- [x] `uv run alembic upgrade head`，然后 `uv run alembic downgrade base && uv run alembic upgrade head`。
+- [x] （仓库根）`docker compose exec -T mysql mysql -uroot -proot deepseek_chat -e "SHOW TABLES"`。**完成标准**：列出 `alembic_version` + 4 张业务表。
+- [x] `uv run pytest -q` → 全绿。
 
 ### B3-8 提交
-- [ ] `git add backend && git commit -m "feat(backend): models and initial migration"`。**完成标准**：提交成功（`.env` 不应被提交）。
+- [x] `git add backend && git commit -m "feat(backend): models and initial migration"`。**完成标准**：提交成功（`.env` 不应被提交）。
 
 ---
 
@@ -273,7 +273,7 @@ async def test_models_roundtrip_and_cascade(db_session):
 目标：`POST /api/session` 校验 Key → 加密入库 → 下发 HttpOnly cookie；`GET/DELETE /api/session` 可用；错误码 400/502 正确。
 
 ### B4-1 写失败测试 `test_session.py`
-- [ ] 创建 `backend/tests/test_session.py`（`HINT`：用 `from app.security import hash_key`、stdlib `sqlite3` 查库、`import pytest`）：
+- [x] 创建 `backend/tests/test_session.py`（`HINT`：用 `from app.security import hash_key`、stdlib `sqlite3` 查库、`import pytest`）：
 
 ```python
 import sqlite3, pytest
@@ -337,7 +337,7 @@ def test_expired_cookie_is_unauthenticated(client, fake_deepseek, db_path):
 （`test_same_key_two_browsers_share_user` 如遇 sqlite 写锁，可将两个 app 共享同一 engine 或串行登录；目标是断言 users=1、browser_sessions=2。）
 
 ### B4-2 更新 `conftest.py`：`fake_deepseek`
-- [ ] 在 `backend/tests/conftest.py` 添加：
+- [x] 在 `backend/tests/conftest.py` 添加：
 
 ```python
 from types import SimpleNamespace
@@ -358,25 +358,25 @@ def fake_deepseek(monkeypatch):
     return fake
 ```
 
-- [ ] **完成标准**：conftest 语法正确，`uv run pytest -q` 收集不报错（除新测试外旧测试仍绿）。
+- [x] **完成标准**：conftest 语法正确，`uv run pytest -q` 收集不报错（除新测试外旧测试仍绿）。
 
 ### B4-3 确认失败
-- [ ] `uv run pytest tests/test_session.py -q`。**完成标准**：失败（`app.routers.session` 不存在，或路由 404）。
+- [x] `uv run pytest tests/test_session.py -q`。**完成标准**：失败（`app.routers.session` 不存在，或路由 404）。
 
 ### B4-4 实现 `deepseek.fetch_balance`
-- [ ] 创建 `backend/app/deepseek.py`：
+- [x] 创建 `backend/app/deepseek.py`：
   - `BalanceInfo = TypedDict("BalanceInfo", {"currency": str, "total_balance": str})`；
   - `async def fetch_balance(api_key: str, base_url: str) -> tuple[int, list[BalanceInfo] | None]`：`async with httpx.AsyncClient(timeout=20) as c:` `resp = await c.get(f"{base_url}/user/balance", headers={"Authorization": f"Bearer {api_key}"})`；`resp.status_code != 200` → `return resp.status_code, None`；否则取 `resp.json().get("balance_infos") or []` 映射为 `[{"currency": b.get("currency","CNY"), "total_balance": b.get("total_balance","0.00")} for b in infos]` 返回 `(200, list)`；`except httpx.HTTPError: return 0, None`。
 
 ### B4-5 实现 `app/schemas.py`
-- [ ] 创建 `backend/app/schemas.py`：
+- [x] 创建 `backend/app/schemas.py`：
   - `SessionStartIn(BaseModel)`: `api_key: str`；
   - `BalanceOut(BaseModel)`: `currency: str`、`total_balance: str`；
   - `SessionOut(BaseModel)`: `authenticated: bool`、`balance: list[BalanceOut] | None`；
   - `DetailOut(BaseModel)`: `detail: str`。
 
 ### B4-6 实现 `app/deps.py`
-- [ ] 创建 `backend/app/deps.py`：
+- [x] 创建 `backend/app/deps.py`：
   - `COOKIE_NAME = "uid"`；
   - `get_settings(request: Request) -> Settings`：`return request.app.state.settings`；
   - `async def get_db(request: Request) -> AsyncIterator[AsyncSession]`：`async with request.app.state.sessionmaker() as s: yield s`；
@@ -388,17 +388,17 @@ def fake_deepseek(monkeypatch):
   - `clear_uid_cookie(response: Response)`：`response.delete_cookie(COOKIE_NAME, path="/")`。
 
 ### B4-7 实现 `app/routers/session.py`
-- [ ] 创建 `backend/app/routers/__init__.py`（空）与 `backend/app/routers/session.py`，`router = APIRouter(prefix="/api/session", tags=["session"])`：
+- [x] 创建 `backend/app/routers/__init__.py`（空）与 `backend/app/routers/session.py`，`router = APIRouter(prefix="/api/session", tags=["session"])`：
   - `GET ""`（完整路径 `/api/session`）：`user = await get_optional_user(request, db)`；None → `SessionOut(authenticated=False, balance=None)`；有 → `api_key = decrypt_key(user.api_key_encrypted, settings.master_key_bytes())`；`status, bal = await fetch_balance(api_key, settings.deepseek_base_url)`；`SessionOut(authenticated=True, balance=bal if status == 200 else None)`；
   - `POST ""`：`key = body.api_key.strip()`；`if len(key) < 8 or len(key) > 512: raise HTTPException(400, "invalid_key_format")`；`status, bal = await fetch_balance(key, settings.deepseek_base_url)`；`status == 401` → `HTTPException(400, "invalid_key")`；`status != 200` → `HTTPException(502, "upstream_unavailable")`；`uid = hash_key(key)`；`user = await db.get(User, uid)`；不存在 → `User(id=uid, api_key_encrypted=encrypt_key(key, settings.master_key_bytes()), created_at=now, last_seen_at=now)` `db.add`；存在 → `user.last_seen_at = now`；`token = new_token()`；`db.add(BrowserSession(token_hash=hash_key(token), user_id=uid, expires_at=now + timedelta(days=settings.session_ttl_days)))`；`await db.commit()`；`set_uid_cookie(response, token, settings)`；返回 `SessionOut(authenticated=True, balance=bal)`（使用 `response: Response` 参数）；
   - `DELETE ""`：读 cookie → 非空则 `DELETE FROM browser_sessions WHERE token_hash = ...`；`await db.commit()`；`clear_uid_cookie(response)`；`return Response(status_code=204)`。
   - 注意：`POST` 返回的 JSON 中绝不包含 Key；不要打印 Key 到日志。
-- [ ] 修改 `backend/app/main.py`：`app.include_router(session_router)`。
-- [ ] **完成标准**：`uv run pytest tests/test_session.py -q` 全部通过。
+- [x] 修改 `backend/app/main.py`：`app.include_router(session_router)`。
+- [x] **完成标准**：`uv run pytest tests/test_session.py -q` 全部通过。
 
 ### B4-8 回归并提交
-- [ ] `uv run pytest -q` → 全部通过。
-- [ ] `git add backend && git commit -m "feat(backend): API key login session with encrypted key storage"`。**完成标准**：提交成功。
+- [x] `uv run pytest -q` → 全部通过。
+- [x] `git add backend && git commit -m "feat(backend): API key login session with encrypted key storage"`。**完成标准**：提交成功。
 
 ---
 
@@ -407,7 +407,7 @@ def fake_deepseek(monkeypatch):
 目标：会话列表/新建/重命名/删除/读消息可用；越权一律 404；上限 200。
 
 ### B5-1 写失败测试
-- [ ] 创建 `backend/tests/test_conversations.py`：helper `login(client, key)`（`POST /api/session`）；覆盖：
+- [x] 创建 `backend/tests/test_conversations.py`：helper `login(client, key)`（`POST /api/session`）；覆盖：
   1. `test_create_list_order`：登录后 `POST /api/conversations` → 201，body 含 `id/title=="新对话"/created_at/updated_at`；再建一个；`GET /api/conversations` → `{"items":[...]}` 两个，后建的在前；
   2. `test_rename`：`PATCH /api/conversations/{id}` `{"title":"  新标题 "}` → 200 且 `title=="新标题"`；空标题 → 422 `{"detail":"invalid_title"}`；101 字符 → 422；不存在 id → 404 `{"detail":"not_found"}`；
   3. `test_get_messages_order`：用 sqlite3 直接插入 user、assistant 两条消息（`created_at` 递增）→ `GET /api/conversations/{id}/messages` → `{"items":[user, assistant]}`，字段含 `id/role/content/reasoning_content/meta/created_at`；
@@ -415,13 +415,13 @@ def fake_deepseek(monkeypatch):
   5. `test_unauthenticated_401`：未登录请求上述接口 → 401 `{"detail":"not_authenticated"}`；
   6. `test_delete_cascades`：删除会话 → 204；sqlite 中该会话消息数为 0；
   7. `test_max_conversations`：sqlite 直接插入 200 个会话 → `POST /api/conversations` → 400 `{"detail":"too_many_conversations"}`。
-- [ ] **完成标准**：文件已保存。
+- [x] **完成标准**：文件已保存。
 
 ### B5-2 确认失败
-- [ ] `uv run pytest tests/test_conversations.py -q` → 404 / 校验失败。
+- [x] `uv run pytest tests/test_conversations.py -q` → 404 / 校验失败。
 
 ### B5-3 补 schemas
-- [ ] 在 `backend/app/schemas.py` 追加：
+- [x] 在 `backend/app/schemas.py` 追加：
   - `ConversationOut(BaseModel)`：`model_config = ConfigDict(from_attributes=True)`；`id: str; title: str; created_at: datetime; updated_at: datetime`；
   - `ConversationPatchIn(BaseModel)`：`title: str`；
   - `MessageOut(BaseModel)`：`model_config = ConfigDict(from_attributes=True)`；`id: str; role: str; content: str; reasoning_content: str | None; meta: dict | None; created_at: datetime`；
@@ -429,19 +429,19 @@ def fake_deepseek(monkeypatch):
   - `MessageItemsOut(BaseModel)`：`items: list[MessageOut]`。
 
 ### B5-4 实现 `app/routers/conversations.py`
-- [ ] 创建 `backend/app/routers/conversations.py`，`router = APIRouter(prefix="/api/conversations", tags=["conversations"])`：
+- [x] 创建 `backend/app/routers/conversations.py`，`router = APIRouter(prefix="/api/conversations", tags=["conversations"])`：
   - helper `async def get_owned(db: AsyncSession, user_id: str, cid: str) -> Conversation`：`conv = await db.get(Conversation, cid)`；`if conv is None or conv.user_id != user_id: raise HTTPException(404, "not_found")`；返回 conv；
   - `GET ""` → `select(Conversation).where(Conversation.user_id == user.id).order_by(Conversation.updated_at.desc(), Conversation.id.desc())` → `ConversationItemsOut(items=...)`；
   - `POST ""`（status_code=201）→ `count = await db.scalar(select(func.count()).select_from(Conversation).where(Conversation.user_id == user.id))`；`count >= settings.max_conversations` → `HTTPException(400, "too_many_conversations")`；`now = utcnow()`；`conv = Conversation(id=str(uuid4()), user_id=user.id, title="新对话", created_at=now, updated_at=now)`；`db.add(conv); await db.commit(); await db.refresh(conv)`；返回 `conv`；
   - `PATCH "/{cid}"`：`conv = await get_owned(...)`；`title = body.title.strip()`；`if not title or len(title) > 100: raise HTTPException(422, "invalid_title")`；`conv.title = title`；`conv.updated_at = utcnow()`；commit；返回 `conv`（注意：重命名本身是否应改 `updated_at`？**不改**——仅内容变化影响排序；实现为不改或改均可，测试不依赖，但请保持一致：本步骤约定**不改** `updated_at`）；
   - `DELETE "/{cid}"`（status_code=204）：`conv = await get_owned(...)`；`await db.execute(delete(Message).where(Message.conversation_id == cid))`；`await db.delete(conv); await db.commit()`；返回 `Response(status_code=204)`；
   - `GET "/{cid}/messages"`：`await get_owned(...)`；`select(Message).where(...).order_by(Message.created_at.asc(), Message.id.asc())` → `MessageItemsOut(items=...)`。
-- [ ] 修改 `backend/app/main.py` 挂载 `conversations_router`。
-- [ ] **完成标准**：`uv run pytest tests/test_conversations.py -q` 全部通过。
+- [x] 修改 `backend/app/main.py` 挂载 `conversations_router`。
+- [x] **完成标准**：`uv run pytest tests/test_conversations.py -q` 全部通过。
 
 ### B5-5 回归并提交
-- [ ] `uv run pytest -q` → 全绿。
-- [ ] `git add backend && git commit -m "feat(backend): conversation CRUD with ownership checks"`。
+- [x] `uv run pytest -q` → 全绿。
+- [x] `git add backend && git commit -m "feat(backend): conversation CRUD with ownership checks"`。
 
 ---
 
@@ -450,7 +450,7 @@ def fake_deepseek(monkeypatch):
 目标：纯函数 `validate_send` / `build_request_body` / `build_upstream_messages`，把思考/联网/标题/历史规则的决策钉死。
 
 ### B6-1 写失败测试
-- [ ] 创建 `backend/tests/test_context.py`（用 `Message(...)` 构造内存对象，不落库）：覆盖以下断言：
+- [x] 创建 `backend/tests/test_context.py`（用 `Message(...)` 构造内存对象，不落库）：覆盖以下断言：
   1. `build_request_body(model="deepseek-flash", thinking=False, web_search=False, messages=[], title=False)` → `body["thinking"] == {"type": "disabled"}` 且 `"reasoning_effort" not in body`、`"tools" not in body`、`"title" not in body`、`body["stream"] is True`、`body["model"] == "deepseek-flash"`；
   2. `thinking=True` → `body["thinking"] == {"type": "enabled"}` 且 `body["reasoning_effort"] == "high"`；
   3. `web_search=True, model="deepseek-flash"` → `body["tools"] == WEB_TOOLS`；`title=True` → `body["title"] == {"enabled": True}`；
@@ -460,13 +460,13 @@ def fake_deepseek(monkeypatch):
      - `with_tools=False` → `messages[1] == {"role":"assistant","content":"ans1"}`（两键均无）；assistant 的 `reasoning_content=None` 时 `with_tools=True` 输出 `""`；
   6. 跳过规则：`meta={"interrupted": True}` 的 assistant 被跳过；`content == ""` 的 assistant 被跳过；因此造成相邻两条 user → 合并为一条 `{"role":"user","content":"q1\n\nq2"}`；
   7. `build_request_body` 的 `messages` 来自 `build_upstream_messages(messages, with_tools=web_search)`：`web_search=True` 时上游 messages 带 reasoning，`False` 时不带。
-- [ ] **完成标准**：文件已保存。
+- [x] **完成标准**：文件已保存。
 
 ### B6-2 确认失败
-- [ ] `uv run pytest tests/test_context.py -q` → `app.chat` 不存在。
+- [x] `uv run pytest tests/test_context.py -q` → `app.chat` 不存在。
 
 ### B6-3 实现 `app/chat/context.py`
-- [ ] 创建 `backend/app/chat/__init__.py`（空）与 `backend/app/chat/context.py`：
+- [x] 创建 `backend/app/chat/__init__.py`（空）与 `backend/app/chat/context.py`：
   - 常量：`ALLOWED_MODELS = ("deepseek-flash", "deepseek-v4-pro")`、`DEFAULT_MODEL = "deepseek-flash"`、`WEB_TOOLS = [{"type": "deepseek_web_search"}, {"type": "deepseek_read_url"}]`；
   - `validate_send(model: str, web_search: bool) -> str | None`；
   - `build_upstream_messages(messages: list[Message], *, with_tools: bool) -> list[dict]`：
@@ -474,10 +474,10 @@ def fake_deepseek(monkeypatch):
     - user：若上一条输出也是 `role=="user"` → 上一条 `content += "\n\n" + m.content`；否则 append `{"role":"user","content":m.content}`；
     - assistant：`d = {"role":"assistant","content": m.content}`；`with_tools` 时 `d["reasoning_content"] = m.reasoning_content or ""`，且 `meta.get("server_tool_calls")` 非空时 `d["server_tool_calls"] = meta["server_tool_calls"]`（原样）；append；
   - `build_request_body(model, thinking, web_search, messages, *, title) -> dict`：组装 `model/stream/messages/thinking`（开→enabled+reasoning_effort="high"，关→disabled）；`web_search` 时加 `tools: WEB_TOOLS`；`title` 时加 `title: {"enabled": True}`。
-- [ ] **完成标准**：`uv run pytest tests/test_context.py -q` → 全绿。
+- [x] **完成标准**：`uv run pytest tests/test_context.py -q` → 全绿。
 
 ### B6-4 提交
-- [ ] `git add backend && git commit -m "feat(backend): upstream request body and context builder"`。
+- [x] `git add backend && git commit -m "feat(backend): upstream request body and context builder"`。
 
 ---
 
@@ -486,7 +486,7 @@ def fake_deepseek(monkeypatch):
 目标：`parse_upstream_line`、`encode_sse`、`normalize_error` 正确，覆盖思考/正文/标题/工具事件/引用/结束/错误。
 
 ### B7-1 写失败测试
-- [ ] 创建 `backend/tests/test_parser.py`：
+- [x] 创建 `backend/tests/test_parser.py`：
   - `parse_upstream_line('data: {"choices":[{"delta":{"reasoning_content":"思"}}]}')` → `reasoning == "思"`，其余字段为 None；
   - `data: {"choices":[{"delta":{"content":"你好"}}]}` → `content == "你好"`；
   - `data: {"choices":[{"delta":{"content":""}}]}` 与空行、`: keepalive`、`event: message` → 返回 None 或空 chunk（按接口：parse 返回 chunk 但 content 为 None 或返回 None 均可；测试断言 `chunk is None or chunk.content is None`）；
@@ -497,13 +497,13 @@ def fake_deepseek(monkeypatch):
   - 非 JSON 行 `data: not-json` → None；
   - `encode_sse({"type":"content_delta","text":"你好"}) == 'data: {"type": "content_delta", "text": "你好"}\n\n'.encode("utf-8")`；
   - `normalize_error` 参数化：`(401,"")→("invalid_key","API Key 无效，请重新填写")`；`(402,"")→("insufficient_balance","账户余额不足，请前往 DeepSeek 平台充值")`；`(429,"")→("rate_limited","请求过于频繁，请稍后再试")`；`(400,"This model's maximum context length is 1048576 tokens")→("context_length","对话太长，请新建会话")`；`(400,"Content Exists Risk")→("upstream_error","模型服务暂时不可用，请稍后再试")`；`(500,"")→upstream_error`；`(None,"...")→upstream_error`。
-- [ ] **完成标准**：文件已保存。
+- [x] **完成标准**：文件已保存。
 
 ### B7-2 确认失败
-- [ ] `uv run pytest tests/test_parser.py -q` → `app.chat.parser` 不存在。
+- [x] `uv run pytest tests/test_parser.py -q` → `app.chat.parser` 不存在。
 
 ### B7-3 实现 `app/chat/parser.py`
-- [ ] 创建 `backend/app/chat/parser.py`：
+- [x] 创建 `backend/app/chat/parser.py`：
   - `@dataclass class UpstreamChunk`：`reasoning: str | None = None`、`content: str | None = None`、`title: str | None = None`、`finish_reason: str | None = None`、`annotations: list[dict] | None = None`、`server_tool_calls: list[dict] | None = None`、`tool_event: dict | None = None`、`error_message: str | None = None`、`done: bool = False`；
   - `parse_upstream_line(line: str) -> UpstreamChunk | None`：
     - `line = line.strip()`；`if not line or line.startswith(":") or line.startswith("event:"): return None`；
@@ -515,10 +515,10 @@ def fake_deepseek(monkeypatch):
     - 构造 `UpstreamChunk`：`reasoning = delta.get("reasoning_content") or None`；`content = delta.get("content") or None`；`title = delta.get("title") or None`；`annotations = delta.get("annotations")`；`server_tool_calls = delta.get("server_tool_calls")`；`finish_reason = ch.get("finish_reason")`；`tool_event = ch.get("server_tool_event")`；如果所有字段都无值且无 finish_reason → 返回 chunk（全 None）或 None 均可（测试已兼容）。
   - `encode_sse(event: dict) -> bytes`：`f"data: {json.dumps(event, ensure_ascii=False)}\n\n".encode("utf-8")`；
   - `normalize_error(status: int | None, message: str) -> tuple[str, str]`：按上面的映射表实现（400 判断：`lower = (message or "").lower()`，任一关键词 `"context length"`、`"context_length"`、`"maximum context"`、`"too long"` 命中 → context_length）。
-- [ ] **完成标准**：`uv run pytest tests/test_parser.py -q` 全绿。
+- [x] **完成标准**：`uv run pytest tests/test_parser.py -q` 全绿。
 
 ### B7-4 提交
-- [ ] `git add backend && git commit -m "feat(backend): upstream chunk parser and SSE encoding"`。
+- [x] `git add backend && git commit -m "feat(backend): upstream chunk parser and SSE encoding"`。
 
 ---
 
@@ -527,10 +527,10 @@ def fake_deepseek(monkeypatch):
 目标：`POST /api/conversations/{id}/messages` 全流程可用——校验、并发锁、占位消息、SSE 事件、上游错误映射、重新生成、客户端断开落库「已中断」、标题生成与兜底。
 
 ### B8-1 补 `SendMessageIn` schema
-- [ ] 在 `backend/app/schemas.py` 追加：`SendMessageIn(BaseModel)`：`content: str | None = None`、`model: str = "deepseek-flash"`、`thinking: bool = False`、`web_search: bool = False`、`regenerate: bool = False`。
+- [x] 在 `backend/app/schemas.py` 追加：`SendMessageIn(BaseModel)`：`content: str | None = None`、`model: str = "deepseek-flash"`、`thinking: bool = False`、`web_search: bool = False`、`regenerate: bool = False`。
 
 ### B8-2 扩展 `app/deepseek.py`：`open_chat_stream`
-- [ ] 在 `backend/app/deepseek.py` 追加：
+- [x] 在 `backend/app/deepseek.py` 追加：
   - `class UpstreamStatusError(Exception)`：`__init__(self, status: int, message: str)` 保存 `self.status`、`self.message`；
   - `async def open_chat_stream(api_key: str, base_url: str, body: dict) -> AsyncIterator[str]`（async generator）：
     ```
@@ -547,19 +547,19 @@ def fake_deepseek(monkeypatch):
             async for line in resp.aiter_lines():
                 yield line
     ```
-- [ ] **完成标准**：`uv run python -c "import app.deepseek"` 无报错。
+- [x] **完成标准**：`uv run python -c "import app.deepseek"` 无报错。
 
 ### B8-3 扩展 `fake_deepseek` 与 SSE 解析 helper
-- [ ] 在 `backend/tests/conftest.py` 扩展 `fake_deepseek`：新增 `stream_lines: list[str] | None = None`、`stream_status: int = 200`、`stream_error_body: str = ""`、`last_body: dict | None = None`；monkeypatch `app.chat.service.open_chat_stream` 为一个 async generator factory：
+- [x] 在 `backend/tests/conftest.py` 扩展 `fake_deepseek`：新增 `stream_lines: list[str] | None = None`、`stream_status: int = 200`、`stream_error_body: str = ""`、`last_body: dict | None = None`；monkeypatch `app.chat.service.open_chat_stream` 为一个 async generator factory：
   - 记录 `fake.last_body = body`；
   - 若 `fake.stream_status != 200`：`raise UpstreamStatusError(fake.stream_status, fake.stream_error_body)`；
   - 否则 `for line in fake.stream_lines or []: yield line`。
   （用 `monkeypatch.setattr("app.chat.service.open_chat_stream", fake_open)`；若 `app.chat.service` 尚未导入会在 B8-6 之后生效——测试先失败是预期的。）
-- [ ] 在 `conftest.py` 加 helper `parse_sse(text: str) -> list[dict]`：按 `"\n\n"` 切块，取以 `data: ` 开头的行 `json.loads`；供测试断言事件序列。
+- [x] 在 `conftest.py` 加 helper `parse_sse(text: str) -> list[dict]`：按 `"\n\n"` 切块，取以 `data: ` 开头的行 `json.loads`；供测试断言事件序列。
 
 ### B8-4 写失败测试 `test_messages.py` / `test_service.py`
-- [ ] 创建 `backend/tests/test_messages.py`，helper：`login(client)`、`new_conv(client)`（`POST /api/conversations` 取 id）、`chunk(delta=None, finish=None, tool_event=None, error=None, **extra)` 返回 `'data: ' + json.dumps(...)`，以及 `final_chunk(...)`；
-- [ ] 写 `test_send_streams_events_persists_and_titles`：
+- [x] 创建 `backend/tests/test_messages.py`，helper：`login(client)`、`new_conv(client)`（`POST /api/conversations` 取 id）、`chunk(delta=None, finish=None, tool_event=None, error=None, **extra)` 返回 `'data: ' + json.dumps(...)`，以及 `final_chunk(...)`；
+- [x] 写 `test_send_streams_events_persists_and_titles`：
 
 ```python
 def test_send_streams_events_persists_and_titles(client, fake_deepseek, db_path):
@@ -591,8 +591,8 @@ def test_send_streams_events_persists_and_titles(client, fake_deepseek, db_path)
 
 （注：上例中 `title` 事件可能由 `delta.title` 产生；断言事件列表按实际实现——`title` 事件在 `done` 之前：若实现把 `title` 作为单独事件转发，事件序列应为 `[..., "title", "done"]`；测试按实现约定二选一但必须固定。**约定**：当 chunk 带 `delta.title` 时先发 `title` 事件再在结束时发 `done`；上面 `chunk(delta={"title":...}, finish="stop")` 同时携带 title 与 finish_reason，因此序列含 `"title"` → 断言写为 `["message_start","reasoning_delta","tool_event","content_delta","content_delta","title","done"]`。）
 
-- [ ] 在 `test_messages.py` 补充以下 13 个用例（每个一个测试函数，名称按本列表）：
-  1. `test_thinking_flag_maps_to_body`：`thinking=False` → `fake.last_body["thinking"] == {"type":"disabled"}` 且无 `reasoning_effort`；`thinking=True` → `"enabled"` + `"high"`；`fake.last_body["stream"] is True`；`messages` 中无 `role=="system"`；
+- [x] 在 `test_messages.py` 补充以下 13 个用例（每个一个测试函数，名称按本列表）：
+  1. `test_thinking_flag_maps_to_body`：`thinking=False` → `fake.last_body["thinking"] == {"type":"disabled"}` 且无 `reasoning_effort`；`thinking=True` → `"enabled"` + `"high"`；`fake.last_body["stream"] is True`；`messages` 中仅有一条 `role=="system"` 消息（内容匹配 `当前日期：\d{4}-\d{2}-\d{2}`）；
   2. `test_title_fallback_first_20_chars`：首条消息最后 chunk 无 title → 会话 title == 用户内容（空白折叠）前 20 字符；再次发消息时 `fake.last_body` 无 `"title"` 键；
   3. `test_history_context_plain_vs_tools`：sqlite 预置会话含 user + assistant（`reasoning_content` 与 `meta.server_tool_calls`）→ `web_search=False` 时请求 `messages[1]` 无 `reasoning_content`/`server_tool_calls` 且无 `tools`；`web_search=True` 时两者都在且 `tools` 正确；`web_search=True, model="deepseek-v4-pro"` → 422 `web_search_unsupported` 且未调上游；
   4. `test_validation`：空 content → 422 `content_required`；32769 字符 → 422 `too_long`；32768 → 200；`model="deepseek-reasoner"` → 422 `invalid_model`；
@@ -607,13 +607,13 @@ def test_send_streams_events_persists_and_titles(client, fake_deepseek, db_path)
   13. `test_disconnect_with_reasoning_only_kept_and_immediately_removed_deleted`：1) 只产出 reasoning 后 `aclose()` → assistant 保留（content 空、reasoning 非空、interrupted）；2) `message_start` 后立即 `aclose()` → 无 assistant 行、锁已释放；
   14. `test_other_user_404_and_unauthenticated_401`。
 
-- [ ] **完成标准**：测试文件已保存。
+- [x] **完成标准**：测试文件已保存。
 
 ### B8-5 确认失败
-- [ ] `uv run pytest tests/test_messages.py -q` → 失败（路由/服务不存在）。
+- [x] `uv run pytest tests/test_messages.py -q` → 失败（路由/服务不存在）。
 
 ### B8-6 实现 `app/chat/service.py`
-- [ ] 创建 `backend/app/chat/service.py`，按以下签名与规则实现：
+- [x] 创建 `backend/app/chat/service.py`，按以下签名与规则实现：
   - `class ServiceError(Exception)`：`def __init__(self, status: int, detail: str, extra: dict | None = None)`；
   - `@dataclass class PreparedGeneration`：`conversation_id: str`、`user_message_id: str`、`assistant_message_id: str`、`api_key: str`、`request_body: dict`、`model: str`、`thinking: bool`、`web_search: bool`、`should_title: bool`、`user_content: str`；
   - 模块级 `_locks: dict[str, asyncio.Lock] = {}`、`_lock_owner: dict[str, str] = {}`；
@@ -645,22 +645,22 @@ def test_send_streams_events_persists_and_titles(client, fake_deepseek, db_path)
       - 若 `error is not None`：`await asyncio.shield(_finalize(sessionmaker, prepared, reasoning=reasoning, content=content, interrupted=True, finish_reason=finish_reason, annotations=annotations, server_tool_calls=server_tool_calls, tool_events=tool_events, title=title))`；`finalized = True`；`yield encode_sse({"type":"error","code":error[0],"message":error[1]})`；`return`；
       - 否则：`new_title = await asyncio.shield(_finalize(..., interrupted=False, ...))`；`finalized = True`；`yield encode_sse({"type":"done","finish_reason":finish_reason,"interrupted":False,"annotations":annotations,"title":new_title,"message_id":prepared.assistant_message_id})`；
     - `finally:` 若 `not finalized`：`await asyncio.shield(_finalize(sessionmaker, prepared, reasoning=reasoning, content=content, interrupted=True, finish_reason=finish_reason, annotations=annotations, server_tool_calls=server_tool_calls, tool_events=tool_events, title=title))`；然后 `release_lock(prepared_user_id)` —— 因此 `PreparedGeneration` 需加字段 `user_id: str`（在 dataclass 中加入，prepare 时填 `user.id`）。
-- [ ] **完成标准**：`uv run python -c "import app.chat.service"` 无报错。
+- [x] **完成标准**：`uv run python -c "import app.chat.service"` 无报错。
 
 ### B8-7 实现 `app/routers/messages.py`
-- [ ] 创建 `backend/app/routers/messages.py`，`router = APIRouter(prefix="/api/conversations", tags=["messages"])`：
+- [x] 创建 `backend/app/routers/messages.py`，`router = APIRouter(prefix="/api/conversations", tags=["messages"])`：
   - `@router.post("/{conversation_id}/messages")`，参数：`conversation_id: str`、`body: SendMessageIn`、`request: Request`、`user: CurrentUser`、`db: DbSessionDep`、`settings: SettingsDep`；
   - `try: prepared = await prepare_generation(db, user, settings, conversation_id, body)` `except ServiceError as e:` → `return JSONResponse(status_code=e.status, content={"detail": e.detail, **(e.extra or {})})`；
   - `return StreamingResponse(stream_generation(settings, prepared, request.app.state.sessionmaker), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})`。
-- [ ] 修改 `backend/app/main.py` 挂载 `messages_router`。
-- [ ] **完成标准**：`uv run pytest tests/test_messages.py -q` 全部通过（若个别失败，按失败信息修正实现；重点核对 `aclose()` 中断落库与锁释放）。
+- [x] 修改 `backend/app/main.py` 挂载 `messages_router`。
+- [x] **完成标准**：`uv run pytest tests/test_messages.py -q` 全部通过（若个别失败，按失败信息修正实现；重点核对 `aclose()` 中断落库与锁释放）。
 
 ### B8-8 全量回归
-- [ ] `uv run pytest -q` → 全部通过（B1–B8 所有测试）。
-- [ ] 手动冒烟（可选）：用真实 Key 起服务后 `curl -N -X POST http://127.0.0.1:8000/api/conversations/<id>/messages -H 'Content-Type: application/json' -b cookies.txt -d '{"content":"你好","model":"deepseek-flash","thinking":true}'` 观察 SSE 事件；`docker compose exec -T mysql mysql -uroot -proot deepseek_chat -e "select role, left(content,20), json_extract(meta,'$.interrupted') from messages"` 看到落库。
+- [x] `uv run pytest -q` → 全部通过（B1–B8 所有测试）。
+- [x] 手动冒烟（可选）：用真实 Key 起服务后 `curl -N -X POST http://127.0.0.1:8000/api/conversations/<id>/messages -H 'Content-Type: application/json' -b cookies.txt -d '{"content":"你好","model":"deepseek-flash","thinking":true}'` 观察 SSE 事件；`docker compose exec -T mysql mysql -uroot -proot deepseek_chat -e "select role, left(content,20), json_extract(meta,'$.interrupted') from messages"` 看到落库。
 
 ### B8-9 提交
-- [ ] `git add backend && git commit -m "feat(backend): streaming generation, regenerate, stop, concurrency lock"`。
+- [x] `git add backend && git commit -m "feat(backend): streaming generation, regenerate, stop, concurrency lock"`。
 
 ---
 

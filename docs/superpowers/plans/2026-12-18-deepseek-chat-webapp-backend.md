@@ -23,7 +23,7 @@
 - 会话/消息接口越权一律 404（不区分不存在与不属于），body `{"detail":"not_found"}`。
 - 本站 SSE 事件仅：`message_start`、`reasoning_delta`、`tool_event`、`content_delta`、`title`、`done`、`error`。
 - 错误码集合：`invalid_key`、`insufficient_balance`、`rate_limited`、`context_length`、`upstream_error`。
-- 不传 system prompt；不做自动摘要/截断。
+- 除当前日期外不传其他 system prompt：每次请求在 `messages` 最前插入 `{"role":"system","content":"当前日期：YYYY-MM-DD"}`（按 `APP_TIMEZONE`/默认 `Asia/Shanghai` 动态计算）；不做自动摘要/截断。
 - 包管理用 `uv`；每个任务结束提交一次 git（仓库根 `/Users/zsc/Desktop/2601B/DeepSeekProject`，已 `git init`）。
 
 ## Review Focus
@@ -413,7 +413,7 @@ def test_send_streams_events_persists_and_titles(client, fake_deepseek, db_path)
 ```
 
 其余用例：
-1. `test_thinking_flag_maps_to_body`：`thinking=False` → `fake.last_body["thinking"] == {"type":"disabled"}` 且无 `reasoning_effort`；`thinking=True` → `enabled` + `"high"`；`fake.last_body["stream"] is True` 且无 `system` 消息。
+1. `test_thinking_flag_maps_to_body`：`thinking=False` → `fake.last_body["thinking"] == {"type":"disabled"}` 且无 `reasoning_effort`；`thinking=True` → `enabled` + `"high"`；`fake.last_body["stream"] is True` 且仅有一条 `system` 消息（内容匹配 `当前日期：\d{4}-\d{2}-\d{2}`）。
 2. `test_title_fallback_first_20_chars`：首条消息、最后 chunk 无 title → 会话 title == 用户内容（空白折叠）前 20 字符；第二条消息的请求不含 `"title"` 键。
 3. `test_history_context_plain_vs_tools`：先造两条历史消息（assistant 带 reasoning_content + meta.server_tool_calls）；`web_search=False` 时 `fake.last_body["messages"][1]` 无 `reasoning_content`/`server_tool_calls` 且无 `tools`；`web_search=True` 时两者都在且 `tools` 正确；`web_search=True, model="deepseek-v4-pro"` → 422 `web_search_unsupported`（未调上游）。
 4. `test_validation`：空 content → 422 `content_required`；32769 字符 → 422 `too_long`；32768 → 200 SSE；`model="deepseek-reasoner"` → 422 `invalid_model`。
