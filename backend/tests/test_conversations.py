@@ -125,3 +125,80 @@ def test_max_conversations(client, fake_deepseek, db_path):
     conn.close()
     r = client.post("/api/conversations")
     assert r.status_code == 400 and r.json() == {"detail": "too_many_conversations"}
+
+
+def test_max_conversations_boundary(client, fake_deepseek, db_path):
+    login(client)
+    uid = _uid()
+    now = "2026-01-01 08:00:00"
+    conn = sqlite3.connect(db_path)
+    conn.executemany(
+        "insert into conversations(id, user_id, title, created_at, updated_at) values(?,?,?,?,?)",
+        [(f"conv-{i:04d}", uid, "新对话", now, now) for i in range(199)],
+    )
+    conn.commit()
+    conn.close()
+    assert client.post("/api/conversations").status_code == 201
+    r = client.post("/api/conversations")
+    assert r.status_code == 400 and r.json() == {"detail": "too_many_conversations"}
+
+
+def test_delete_conversation_keeps_other_conversations_messages(client, fake_deepseek, db_path):
+    login(client)
+    c1 = client.post("/api/conversations").json()["id"]
+    c2 = client.post("/api/conversations").json()["id"]
+    now = "2026-01-01 08:00:00"
+    for mid, cid in (("m1", c1), ("m2", c2)):
+        _exec(db_path, "insert into messages(id, conversation_id, role, content, reasoning_content, meta, created_at) values(?,?,?,?,?,?,?)",
+              (mid, cid, "user", "hi", None, None, now))
+    assert client.delete(f"/api/conversations/{c1}").status_code == 204
+    conn = sqlite3.connect(db_path)
+    assert conn.execute("select count(*) from messages where conversation_id=?", (c1,)).fetchone()[0] == 0
+    assert conn.execute("select count(*) from messages where conversation_id=?", (c2,)).fetchone()[0] == 1
+    conn.close()
+    r = client.delete("/api/conversations/does-not-exist")
+    assert r.status_code == 404 and r.json() == {"detail": "not_found"}
+
+
+def test_list_conversations_scoped_and_ordered_by_updated_at(app_settings, fake_deepseek):
+    from fastapi.testclient import TestClient
+    from app.main import create_app
+    from tests.test_messages import ok_stream
+    with TestClient(create_app(app_settings)) as a, TestClient(create_app(app_settings)) as b:
+        login(a, "sk-user-a-123456")
+        login(b, "sk-user-b-123456")
+        c1 = a.post("/api/conversations").json()["id"]
+        c2 = a.post("/api/conversations").json()["id"]
+        assert [c["id"] for c in a.get("/api/conversations").json()["items"]] == [c2, c1]
+        assert b.get("/api/conversations").json()["items"] == []
+        fake_deepseek.stream_lines = ok_stream()
+        assert a.post(f"/api/conversations/{c1}/messages", json={"content": "你好"}).status_code == 200
+        assert [c["id"] for c in a.get("/api/conversations").json()["items"]] == [c1, c2]
+        assert b.get(f"/api/conversations/{c1}/messages").status_code == 404
+
+
+def test_rename_title_boundary_100(client, fake_deepseek):
+    login(client)
+    cid = client.post("/api/conversations").json()["id"]
+    r = client.patch(f"/api/conversations/{cid}", json={"title": "字" * 100})
+    assert r.status_code == 200 and r.json()["title"] == "字" * 100
+    r = client.patch(f"/api/conversations/{cid}", json={"title": "字" * 101})
+    assert r.status_code == 422 and r.json() == {"detail": "invalid_title"}
+
+
+def test_new_conversation_has_empty_messages(client, fake_deepseek):
+    login(client)
+    cid = client.post("/api/conversations").json()["id"]
+    assert client.get(f"/api/conversations/{cid}/messages").json() == {"items": []}
+
+
+def test_other_user_cannot_post_message(app_settings, fake_deepseek):
+    from fastapi.testclient import TestClient
+    from app.main import create_app
+    with TestClient(create_app(app_settings)) as a, TestClient(create_app(app_settings)) as b:
+        login(a, "sk-user-a-123456")
+        login(b, "sk-user-b-123456")
+        cid = a.post("/api/conversations").json()["id"]
+        r = b.post(f"/api/conversations/{cid}/messages", json={"content": "hi"})
+        assert r.status_code == 404 and r.json() == {"detail": "not_found"}
+        assert a.get(f"/api/conversations/{cid}/messages").json()["items"] == []
