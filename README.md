@@ -75,6 +75,9 @@ curl http://127.0.0.1/api/health   # 期望 {"status":"ok"}
 ```bash
 git pull
 docker compose up -d --build   # 会重建 migrate 并自动执行新迁移，随后重建 backend/web
+docker compose logs migrate    # 确认本次迁移是否执行
+# 若新增了迁移文件但 migrate 未重建，可手动强制执行一次（幂等）：
+docker compose run --rm migrate
 ```
 
 ### 备份
@@ -82,8 +85,8 @@ docker compose up -d --build   # 会重建 migrate 并自动执行新迁移，�
 ```bash
 # 数据（数据库）
 docker compose exec -T mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --databases "$MYSQL_DATABASE"' > backup.sql
-# 恢复
-docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < backup.sql
+# 恢复（dump 带 --databases，含 CREATE DATABASE / USE，无需指定库名）
+docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD"' < backup.sql
 ```
 
 - **`APP_MASTER_KEY` 必须单独妥善备份（异地）**：丢失后库中已存的用户 API Key 无法解密，所有用户需重新输入 Key。主密钥轮换本期不做。
