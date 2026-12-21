@@ -101,3 +101,18 @@ def test_current_date_follows_timezone_and_changes_with_clock():
     assert current_date("Asia/Shanghai", datetime(2026, 12, 19, 16, 30, tzinfo=timezone.utc)) == "2026-12-20"
     assert current_date("Asia/Shanghai", datetime(2026, 12, 20, 16, 30, tzinfo=timezone.utc)) == "2026-12-21"
     assert current_date("UTC", datetime(2026, 12, 19, 16, 30, tzinfo=timezone.utc)) == "2026-12-19"
+
+
+def test_invalid_timezone_falls_back_to_shanghai():
+    now = datetime(2026, 12, 19, 16, 30, tzinfo=timezone.utc)
+    assert current_date("No/Such_Zone", now) == "2026-12-20"
+
+
+def test_only_one_system_message_and_always_first():
+    import re
+    msgs = [_msg("user", "当前日期是什么"), _msg("assistant", "回答"), _msg("user", "再问")]
+    body = build_request_body("deepseek-flash", False, False, msgs, title=False)
+    roles = [m["role"] for m in body["messages"]]
+    assert roles == ["system", "user", "assistant", "user"]
+    systems = [m for m in body["messages"] if m["role"] == "system"]
+    assert len(systems) == 1 and re.fullmatch(r"当前日期：\d{4}-\d{2}-\d{2}", systems[0]["content"])

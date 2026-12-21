@@ -29,3 +29,30 @@ describe('renderMarkdown', () => {
     expect(html).toContain('data-cite="2"')
   })
 })
+
+describe('renderMarkdown 安全边界', () => {
+  it('净化事件处理器与危险标签', () => {
+    const html = renderMarkdown('<svg onload=alert(1)></svg><iframe src="https://e.com"></iframe><img src=x onerror=alert(2)>')
+    expect(html).not.toContain('<iframe')
+    expect(html).not.toContain('onerror')
+    expect(html).not.toContain('onload')
+    expect(html).not.toContain('alert')
+  })
+
+  it('净化 data: 链接', () => {
+    const html = renderMarkdown('[x](data:text/html,<script>alert(1)</script>)')
+    expect(html).not.toContain('href="data:')
+  })
+
+  it('代码块内脚本被转义', () => {
+    const html = renderMarkdown('```html\n<script>alert(1)</script>\n```')
+    expect(html).not.toContain('<script>alert')
+    expect(html).toContain('hljs')
+  })
+
+  it('非法引用编号不生成上标', () => {
+    const html = renderMarkdown('[[cite:abc]] [[cite:1]]')
+    expect(html).toContain('data-cite="1"')
+    expect(html).not.toContain('data-cite="abc"')
+  })
+})

@@ -94,6 +94,7 @@ export function insertCitationMarkers(
       (c): c is Citation['url_citation'] =>
         !!c &&
         typeof c.url === 'string' &&
+        c.url.length > 0 &&
         typeof c.start_index === 'number' &&
         typeof c.end_index === 'number' &&
         c.start_index >= 0 &&

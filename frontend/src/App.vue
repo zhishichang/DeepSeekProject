@@ -18,15 +18,13 @@ onMounted(() => session.fetchSession())
 
 watch(
   () => session.authenticated,
-  (v) => {
-    if (v) chat.loadConversations()
+  (v, old) => {
+    if (v) {
+      chat.loadConversations()
+      if (old === false) router.replace('/')
+    }
   },
 )
-
-function onAuthed() {
-  chat.loadConversations()
-  router.replace('/')
-}
 
 function onNew() {
   chat.clearConversation()
@@ -45,7 +43,7 @@ function onChangeKey() {
 </script>
 
 <template>
-  <KeyGate v-if="session.authenticated === false" @done="onAuthed" />
+  <KeyGate v-if="session.authenticated === false" />
   <div v-else-if="session.authenticated === true" class="flex h-screen overflow-hidden">
     <!-- 窄屏遮罩 -->
     <div

@@ -297,3 +297,160 @@ def test_other_user_message_404(app_settings, fake_deepseek, db_path):
         cid = new_conv(a)
         r = post_msg(b, cid, content="hi")
         assert r.status_code == 404 and r.json() == {"detail": "not_found"}
+
+
+def test_renamed_conversation_does_not_request_title(client, fake_deepseek, db_path):
+    login(client)
+    cid = new_conv(client)
+    assert client.patch(f"/api/conversations/{cid}", json={"title": "自定义标题"}).status_code == 200
+    fake_deepseek.stream_lines = ok_stream()
+    assert post_msg(client, cid, content="首条消息").status_code == 200
+    assert "title" not in fake_deepseek.last_body
+    assert rows(db_path, "select title from conversations where id=?", (cid,))[0][0] == "自定义标题"
+
+
+def test_validation_errors_persist_nothing(client, fake_deepseek, db_path):
+    login(client)
+    cid = new_conv(client)
+    r = post_msg(client, cid, content="")
+    assert r.status_code == 422 and r.json() == {"detail": "content_required"}
+    r = post_msg(client, cid, content="x" * 32769)
+    assert r.status_code == 422 and r.json() == {"detail": "too_long"}
+    r = post_msg(client, cid, content="x", web_search=True, model="deepseek-v4-pro")
+    assert r.status_code == 422 and r.json() == {"detail": "web_search_unsupported"}
+    assert rows(db_path, "select count(*) from messages")[0][0] == 0
+    assert fake_deepseek.last_body is None
+
+
+def test_title_event_payload_and_done_title(client, fake_deepseek, db_path):
+    login(client)
+    cid = new_conv(client)
+    fake_deepseek.stream_lines = [
+        chunk(delta={"content": "正文"}),
+        chunk(delta={"title": "标题"}, finish="stop"),
+        "data: [DONE]",
+    ]
+    events = parse_sse(post_msg(client, cid, content="q").text)
+    assert {"type": "title", "title": "标题"} in events
+    done = events[-1]
+    assert done["type"] == "done" and done["title"] == "标题"
+    assert rows(db_path, "select title from conversations where id=?", (cid,))[0][0] == "标题"
+
+
+@pytest.mark.parametrize("finish", ["length", "content_filter"])
+def test_finish_reasons_length_and_content_filter_not_interrupted(client, fake_deepseek, db_path, finish):
+    login(client)
+    cid = new_conv(client)
+    fake_deepseek.stream_lines = [
+        chunk(delta={"content": "部分"}),
+        chunk(delta={}, finish=finish),
+        "data: [DONE]",
+    ]
+    events = parse_sse(post_msg(client, cid, content="q").text)
+    done = events[-1]
+    assert done["type"] == "done" and done["finish_reason"] == finish and done["interrupted"] is False
+    row = rows(db_path, "select meta from messages where role='assistant'")[0][0]
+    meta = json.loads(row)
+    assert meta["finish_reason"] == finish and meta["interrupted"] is False
+
+
+def test_stream_missing_finish_reason_maps_upstream_error(client, fake_deepseek, db_path):
+    login(client)
+    cid = new_conv(client)
+    fake_deepseek.stream_lines = [chunk(delta={"content": "半截"}), "data: [DONE]"]
+    events = parse_sse(post_msg(client, cid, content="q").text)
+    assert events[-1] == {"type": "error", "code": "upstream_error", "message": "模型服务暂时不可用，请稍后再试"}
+    assert all(e["type"] != "done" for e in events)
+    row = rows(db_path, "select content, meta from messages where role='assistant'")
+    assert len(row) == 1 and row[0][0] == "半截" and json.loads(row[0][1])["interrupted"] is True
+
+
+def test_http_error_mid_stream_maps_upstream_error(client, fake_deepseek, db_path, monkeypatch):
+    import httpx
+
+    async def broken(api_key, base_url, body):
+        yield chunk(delta={"content": "开头"})
+        raise httpx.ConnectError("boom")
+
+    monkeypatch.setattr("app.chat.service.open_chat_stream", broken)
+    login(client)
+    cid = new_conv(client)
+    events = parse_sse(post_msg(client, cid, content="q").text)
+    assert events[0]["type"] == "message_start"
+    assert events[-1]["type"] == "error" and events[-1]["code"] == "upstream_error"
+    row = rows(db_path, "select content, meta from messages where role='assistant'")
+    assert len(row) == 1 and row[0][0] == "开头" and json.loads(row[0][1])["interrupted"] is True
+
+
+def test_annotations_and_server_tool_calls_persisted_raw(client, fake_deepseek, db_path):
+    login(client)
+    cid = new_conv(client)
+    calls = [{"index": 0, "calls": [{"index": 0, "id": "c1", "signature": "sig", "sources": [{"url": "https://a.com", "title": "A"}]}]}]
+    fake_deepseek.stream_lines = [
+        chunk(delta={"content": "答", "annotations": [ANN], "server_tool_calls": calls}, finish="stop"),
+        "data: [DONE]",
+    ]
+    events = parse_sse(post_msg(client, cid, content="q", web_search=True).text)
+    done = events[-1]
+    assert done["type"] == "done" and done["annotations"] == [ANN]
+    meta = json.loads(rows(db_path, "select meta from messages where role='assistant'")[0][0])
+    assert meta["annotations"] == [ANN] and meta["server_tool_calls"] == calls
+    item = client.get(f"/api/conversations/{cid}/messages").json()["items"][1]
+    assert item["meta"]["annotations"] == [ANN] and item["meta"]["server_tool_calls"] == calls
+
+
+ALLOWED_EVENTS = {"message_start", "reasoning_delta", "tool_event", "content_delta", "title", "done", "error"}
+ALLOWED_CODES = {"invalid_key", "insufficient_balance", "rate_limited", "context_length", "upstream_error"}
+
+
+def test_emitted_event_types_are_within_whitelist(client, fake_deepseek):
+    login(client)
+    cid = new_conv(client)
+    fake_deepseek.stream_lines = [
+        chunk(delta={"reasoning_content": "思"}),
+        chunk(tool_event={"type": "call_started", "step": 0, "call": 0, "action": {"type": "search", "queries": ["q"]}}),
+        chunk(delta={"content": "你"}),
+        chunk(delta={"title": "T"}, finish="stop"),
+        "data: [DONE]",
+    ]
+    events = parse_sse(post_msg(client, cid, content="q").text)
+    assert set(e["type"] for e in events) <= ALLOWED_EVENTS
+    fake_deepseek.stream_status = 500
+    fake_deepseek.stream_lines = None
+    err_events = parse_sse(post_msg(client, cid, content="q2").text)
+    assert [e["type"] for e in err_events] == ["message_start", "error"]
+    assert err_events[-1]["code"] in ALLOWED_CODES
+    fake_deepseek.stream_status = 200
+
+
+def test_regenerate_multi_turn_keeps_earlier_turns(client, fake_deepseek, db_path):
+    login(client)
+    cid = new_conv(client)
+    fake_deepseek.stream_lines = ok_stream("a1")
+    post_msg(client, cid, content="q1")
+    fake_deepseek.stream_lines = ok_stream("a2")
+    post_msg(client, cid, content="q2")
+    fake_deepseek.stream_lines = ok_stream("a2_new")
+    r = post_msg(client, cid, regenerate=True)
+    assert r.status_code == 200 and parse_sse(r.text)[-1]["type"] == "done"
+    items = client.get(f"/api/conversations/{cid}/messages").json()["items"]
+    assert [(m["role"], m["content"]) for m in items] == [("user", "q1"), ("assistant", "a1"), ("user", "q2"), ("assistant", "a2_new")]
+    assert fake_deepseek.last_body["messages"][-1] == {"role": "user", "content": "q2"}
+
+
+def test_regenerate_only_assistant_without_user_400(client, fake_deepseek, db_path):
+    login(client)
+    cid = new_conv(client)
+    exec_sql(db_path, "insert into messages(id, conversation_id, role, content, reasoning_content, meta, created_at) values(?,?,?,?,?,?,?)",
+             ("a-only", cid, "assistant", "孤立回答", None, None, "2026-01-01 08:00:00"))
+    r = post_msg(client, cid, regenerate=True)
+    assert r.status_code == 400 and r.json() == {"detail": "nothing_to_regenerate"}
+
+
+def test_too_long_counts_unicode_code_points(client, fake_deepseek):
+    login(client)
+    cid = new_conv(client)
+    fake_deepseek.stream_lines = ok_stream()
+    assert post_msg(client, cid, content="😀" * 32768).status_code == 200
+    r = post_msg(client, cid, content="😀" * 32769)
+    assert r.status_code == 422 and r.json() == {"detail": "too_long"}

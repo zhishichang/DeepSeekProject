@@ -195,16 +195,23 @@ export const useChatStore = defineStore('chat', {
         case 'done': {
           const msg = this.messages.find((m) => m.id === e.message_id)
           if (msg) {
-            msg.content = live?.content ?? msg.content
-            msg.reasoning_content = live?.reasoning || null
-            msg.meta = {
-              model: this.settings.model,
-              thinking_enabled: this.settings.thinking,
-              web_search_enabled: this.settings.webSearch,
-              finish_reason: e.finish_reason,
-              interrupted: e.interrupted,
-              annotations: e.annotations,
-              server_tool_calls: toolEventsToServerToolCalls(live?.toolEvents ?? []),
+            const content = live?.content ?? msg.content
+            const reasoning = live?.reasoning ?? ''
+            if (!content && !reasoning) {
+              // 后端对空回答会删除占位，前端同步移除
+              this.messages = this.messages.filter((m) => m.id !== e.message_id)
+            } else {
+              msg.content = content
+              msg.reasoning_content = reasoning || null
+              msg.meta = {
+                model: this.settings.model,
+                thinking_enabled: this.settings.thinking,
+                web_search_enabled: this.settings.webSearch,
+                finish_reason: e.finish_reason,
+                interrupted: e.interrupted,
+                annotations: e.annotations,
+                server_tool_calls: toolEventsToServerToolCalls(live?.toolEvents ?? []),
+              }
             }
           }
           if (e.title) {
@@ -222,6 +229,26 @@ export const useChatStore = defineStore('chat', {
           if (e.code === 'insufficient_balance') {
             this.error.topUpUrl = 'https://platform.deepseek.com/top_up'
           }
+          // 上游错误：已有部分内容则保留并标中断；无内容则移除空占位（与后端落库一致）
+          const live = this.live
+          const liveMsg = live ? this.messages.find((m) => m.id === live.id) : undefined
+          if (live && liveMsg) {
+            if (live.content || live.reasoning) {
+              liveMsg.content = live.content
+              liveMsg.reasoning_content = live.reasoning || null
+              liveMsg.meta = {
+                model: this.settings.model,
+                thinking_enabled: this.settings.thinking,
+                web_search_enabled: this.settings.webSearch,
+                finish_reason: null,
+                interrupted: true,
+                annotations: live.annotations,
+                server_tool_calls: toolEventsToServerToolCalls(live.toolEvents),
+              }
+            } else {
+              this.messages = this.messages.filter((m) => m.id !== live.id)
+            }
+          }
           break
         }
       }
@@ -232,6 +259,26 @@ export const useChatStore = defineStore('chat', {
         this.error = { code: 'upstream_error', message: '上一条回答还在生成中', retryable: false }
       } else {
         this.error = { code: 'upstream_error', message: '网络异常，请稍后重试', retryable: true }
+      }
+      // 网络错误/断流（非 409、非服务器 error 事件）：保留已生成内容并标中断，无内容则移除占位
+      const live = this.live
+      const msg = live ? this.messages.find((m) => m.id === live.id) : undefined
+      if (live && msg) {
+        if (live.content || live.reasoning) {
+          msg.content = live.content
+          msg.reasoning_content = live.reasoning || null
+          msg.meta = {
+            model: this.settings.model,
+            thinking_enabled: this.settings.thinking,
+            web_search_enabled: this.settings.webSearch,
+            finish_reason: null,
+            interrupted: true,
+            annotations: live.annotations,
+            server_tool_calls: toolEventsToServerToolCalls(live.toolEvents),
+          }
+        } else {
+          this.messages = this.messages.filter((m) => m.id !== live.id)
+        }
       }
       this.streaming = false
       this.live = null
@@ -277,8 +324,10 @@ export const useChatStore = defineStore('chat', {
       if (this.streaming || !this.conversationId) return
       this.error = null
       stoppedByUser = false
-      const last = this.messages[this.messages.length - 1]
-      if (last && last.role === 'assistant' && last.content) this.messages.pop()
+      // 末尾若已有 assistant（含中断的空内容消息），先移除；失败后保持最后一条是 user
+      while (this.messages.length && this.messages[this.messages.length - 1].role === 'assistant') {
+        this.messages.pop()
+      }
       const convId = this.conversationId
       await this.runStream(convId, (handler, signal) =>
         apiRegenerate(
