@@ -445,3 +445,12 @@ def test_regenerate_only_assistant_without_user_400(client, fake_deepseek, db_pa
              ("a-only", cid, "assistant", "孤立回答", None, None, "2026-01-01 08:00:00"))
     r = post_msg(client, cid, regenerate=True)
     assert r.status_code == 400 and r.json() == {"detail": "nothing_to_regenerate"}
+
+
+def test_too_long_counts_unicode_code_points(client, fake_deepseek):
+    login(client)
+    cid = new_conv(client)
+    fake_deepseek.stream_lines = ok_stream()
+    assert post_msg(client, cid, content="😀" * 32768).status_code == 200
+    r = post_msg(client, cid, content="😀" * 32769)
+    assert r.status_code == 422 and r.json() == {"detail": "too_long"}

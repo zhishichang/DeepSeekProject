@@ -26,11 +26,6 @@ watch(
   },
 )
 
-function onAuthed() {
-  chat.loadConversations()
-  router.replace('/')
-}
-
 function onNew() {
   chat.clearConversation()
   router.push('/')
@@ -48,7 +43,7 @@ function onChangeKey() {
 </script>
 
 <template>
-  <KeyGate v-if="session.authenticated === false" @done="onAuthed" />
+  <KeyGate v-if="session.authenticated === false" />
   <div v-else-if="session.authenticated === true" class="flex h-screen overflow-hidden">
     <!-- 窄屏遮罩 -->
     <div

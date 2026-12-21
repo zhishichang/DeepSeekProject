@@ -146,6 +146,81 @@ describe('chat store send / regenerate / stop', () => {
     expect(vi.mocked(listConversations)).toHaveBeenCalled()
   })
 
+  it('error 事件在无内容时移除助手占位', async () => {
+    const chat = useChatStore()
+    chat.conversationId = 'c1'
+    vi.mocked(sendMessage).mockImplementation(async (_id, _body, handler) => {
+      emitEvents(handler, [
+        { type: 'message_start', user_message_id: 'u1', assistant_message_id: 'a1' },
+        { type: 'error', code: 'upstream_error', message: '模型服务暂时不可用，请稍后再试' },
+      ])
+    })
+    await chat.send('问题')
+    expect(chat.messages.map((m) => m.id)).toEqual(['u1'])
+    expect(chat.error?.code).toBe('upstream_error')
+  })
+
+  it('error 事件前已有正文时保留助手消息', async () => {
+    const chat = useChatStore()
+    chat.conversationId = 'c1'
+    vi.mocked(sendMessage).mockImplementation(async (_id, _body, handler) => {
+      emitEvents(handler, [
+        { type: 'message_start', user_message_id: 'u1', assistant_message_id: 'a1' },
+        { type: 'content_delta', text: '半截' },
+        { type: 'error', code: 'upstream_error', message: 'x' },
+      ])
+    })
+    await chat.send('问题')
+    expect(chat.messages.map((m) => m.id)).toEqual(['u1', 'a1'])
+    expect(chat.messages[1].content).toBe('半截')
+    expect(chat.messages[1].meta?.interrupted).toBe(true)
+  })
+
+  it('done 空内容时移除助手占位', async () => {
+    const chat = useChatStore()
+    chat.conversationId = 'c1'
+    vi.mocked(sendMessage).mockImplementation(async (_id, _body, handler) => {
+      emitEvents(handler, [
+        { type: 'message_start', user_message_id: 'u1', assistant_message_id: 'a1' },
+        { type: 'done', finish_reason: 'stop', interrupted: false, annotations: [], title: null, message_id: 'a1' },
+      ])
+    })
+    await chat.send('问题')
+    expect(chat.messages.map((m) => m.id)).toEqual(['u1'])
+  })
+
+  it('regenerate 弹出空内容的中断回答', async () => {
+    const chat = useChatStore()
+    chat.conversationId = 'c1'
+    chat.messages = [msg('u1', 'user', '问题'), { ...msg('a1', 'assistant', ''), reasoning_content: '想了一半', meta: { model: 'deepseek-flash', thinking_enabled: false, web_search_enabled: false, finish_reason: null, interrupted: true, annotations: [], server_tool_calls: [] } }] as never
+    vi.mocked(regenerate).mockImplementation(async (_id, _body, handler) => {
+      emitEvents(handler, [
+        { type: 'message_start', user_message_id: 'u1', assistant_message_id: 'a2' },
+        { type: 'content_delta', text: '新' },
+        { type: 'done', finish_reason: 'stop', interrupted: false, annotations: [], title: null, message_id: 'a2' },
+      ])
+    })
+    await chat.regenerate()
+    expect(chat.messages.map((m) => [m.id, m.role, m.content])).toEqual([['u1', 'user', '问题'], ['a2', 'assistant', '新']])
+  })
+
+  it('流式网络错误保留已生成内容并标中断', async () => {
+    const chat = useChatStore()
+    chat.conversationId = 'c1'
+    vi.mocked(sendMessage).mockImplementation(async (_id, _body, handler) => {
+      emitEvents(handler, [
+        { type: 'message_start', user_message_id: 'u1', assistant_message_id: 'a1' },
+        { type: 'content_delta', text: '写了一半' },
+      ])
+      handler.onError?.(new Error('net'))
+    })
+    await chat.send('问题')
+    expect(chat.messages.map((m) => m.id)).toEqual(['u1', 'a1'])
+    expect(chat.messages[1].content).toBe('写了一半')
+    expect(chat.messages[1].meta?.interrupted).toBe(true)
+    expect(chat.error?.retryable).toBe(true)
+  })
+
   it('流式网络错误提示可重试', async () => {
     const chat = useChatStore()
     chat.conversationId = 'c1'

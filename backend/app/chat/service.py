@@ -86,10 +86,15 @@ async def prepare_generation(
             raise ServiceError(422, "too_long")
 
     lock = _locks.setdefault(user.id, asyncio.Lock())
-    if lock.locked():
+    # 先占 owner 再 acquire：并发任务看到 owner 立即 409，不会在 acquire 上阻塞等待
+    if lock.locked() or user.id in _lock_owner:
         raise ServiceError(409, "generation_in_progress", {"conversation_id": _lock_owner.get(user.id, conv_id)})
-    await lock.acquire()
     _lock_owner[user.id] = conv_id
+    try:
+        await lock.acquire()
+    except BaseException:
+        _lock_owner.pop(user.id, None)
+        raise
 
     try:
         if data.regenerate:

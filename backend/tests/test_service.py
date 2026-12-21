@@ -162,3 +162,26 @@ async def test_two_users_can_generate_concurrently(app_settings):
     assert first.user_id != second.user_id and second.user_message_id
     release_lock(hash_key("sk-user-a-123456"))
     release_lock(hash_key("sk-user-b-123456"))
+
+
+async def test_concurrent_same_user_second_gets_409(app_settings):
+    """真正并发调度：同一用户两个任务同时进入 prepare_generation，后到者必须立刻 409 而不是阻塞。"""
+    import asyncio
+    from app.chat.service import ServiceError, release_lock
+
+    cid = "f" * 36
+    await _seed(app_settings, cid=cid)
+    results = await asyncio.wait_for(
+        asyncio.gather(
+            _prepare(app_settings, "sk-good-123456", cid, content="one"),
+            _prepare(app_settings, "sk-good-123456", cid, content="two"),
+            return_exceptions=True,
+        ),
+        timeout=2,
+    )
+    errors = [r for r in results if isinstance(r, Exception)]
+    ok = [r for r in results if not isinstance(r, Exception)]
+    assert len(ok) == 1 and len(errors) == 1
+    assert isinstance(errors[0], ServiceError) and errors[0].status == 409
+    assert errors[0].detail == "generation_in_progress" and errors[0].extra == {"conversation_id": cid}
+    release_lock(hash_key("sk-good-123456"))
