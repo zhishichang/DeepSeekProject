@@ -13,12 +13,12 @@
 
 | 命令 | 结果 |
 |------|------|
-| `cd backend && uv run pytest -q` | **116 passed**（1 warning，1.80s） |
-| `cd frontend && pnpm test` | **106 passed**（15 files，1.43s） |
+| `cd backend && uv run pytest -q` | **118 passed**（1 warning，2.57s） |
+| `cd frontend && pnpm test` | **111 passed**（15 files） |
 | `cd frontend && pnpm type-check` | 通过（无输出） |
 | `cd frontend && pnpm build` | 成功（✓ built in 244ms；仅有 chunk > 500 kB 的既有提示） |
 
-新增：后端 39 个测试项，前端 88 个测试项。
+新增：后端 41 个测试项，前端 93 个测试项（含评审后补充）。
 
 ## 文档冲突（已向用户报告，处理结果）
 
@@ -116,6 +116,9 @@
 |----|------|----------|----------|
 | ⚠-1 | 登录成功后停留在原路由未回到 `/`：`KeyGate` 在 `session.authenticated` 变为 true 后被父组件 `v-if` 卸载，随后 `emit('done')` 不再送达 `App` 的 `onAuthed`（`router.replace('/')` 不执行）；从深链 `/c/:id` 首次登录会落到不存在的会话 | `frontend/src/App.vue`：`watch(session.authenticated)` 在 `old === false → true` 时执行 `router.replace('/')` | `frontend/src/__tests__/app.spec.ts::KeyGate 登录成功后回到 / 并加载会话`（修复前失败：route 仍为 `/c/old`） |
 | ⚠-2 | `insertCitationMarkers` 对 `url: ''` 的 `url_citation` 仍插入引用上标并生成空链接 | `frontend/src/lib/citations.ts`：有效标注过滤增加 `c.url.length > 0` | `frontend/src/__tests__/citations.spec.ts::insertCitationMarkers 覆盖到末尾、无有效标注、url 缺失`（修复前失败：输出 `a[[cite:1]]bc`） |
+| ⚠-3 | 生成锁先 `locked()` 再 `await lock.acquire()`，依赖两步间无让出点；并发任务可能阻塞而非 409 | `backend/app/chat/service.py`：先占 `_lock_owner` 再 acquire，已有 owner 直接 409 | `backend/tests/test_service.py::test_concurrent_same_user_second_gets_409` |
+| ⚠-4 | 上游流中途 `error` 事件 / 空 `done` / 网络断流后前端保留空助手占位；网络断流时已生成内容丢失未标中断 | `frontend/src/stores/chat.ts`：`error`/`handleStreamError` 无内容时移除占位、有内容时写回并标 `interrupted: true`；`done` 空内容移除占位 | `frontend/src/__tests__/chat-store.spec.ts::error 事件在无内容时移除助手占位`、`::error 事件前已有正文时保留助手消息`、`::done 空内容时移除助手占位`、`::流式网络错误保留已生成内容并标中断` |
+| ⚠-5 | `regenerate` 仅在最后一条 assistant 有 content 时才弹出，空/中断助手会重复占位 | `frontend/src/stores/chat.ts`：循环弹出末尾 assistant | `frontend/src/__tests__/chat-store.spec.ts::regenerate 弹出空内容的中断回答` |
 
 ## 残余风险（✗ / 不测）
 
@@ -126,4 +129,4 @@
 
 ## 建议结论
 
-**通过（代码级验收）**：44 个规格条目中 14 项既有覆盖、28 项本次补测增强、2 项发现实现偏差并已修复且有回归测试、无未解决偏差；后端 116 passed、前端 106 passed、type-check 与 build 通过。发布前如需覆盖上述 4 项残余风险，建议另行做一次真实 Key 联调 + 浏览器手测 + MySQL/Nginx 冒烟。
+**通过（代码级验收）**：44 个规格条目中 14 项既有覆盖、28 项本次补测增强、2 项实现偏差（E1/E5）与评审发现的 3 项前端/后端缺陷（⚠-3～⚠-5）均已修复且有回归测试、无未解决偏差；后端 118 passed、前端 111 passed、type-check 与 build 通过。发布前如需覆盖上述 4 项残余风险，建议另行做一次真实 Key 联调 + 浏览器手测 + MySQL/Nginx 冒烟。
