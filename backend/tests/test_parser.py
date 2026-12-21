@@ -82,3 +82,20 @@ def test_normalize_error(status, message, expected):
 def test_upstream_chunk_defaults():
     c = UpstreamChunk()
     assert c.done is False and c.reasoning is None and c.error_message is None
+
+
+def test_parse_line_without_data_prefix():
+    assert parse_upstream_line('{"choices":[{"delta":{"content":"x"}}]}').content == "x"
+
+
+def test_parse_error_shape_variants():
+    c = parse_upstream_line('data: {"error":"boom","choices":[]}')
+    assert c.error_message and "boom" in c.error_message
+    assert parse_upstream_line('data: {"choices":[]}') is None
+    assert parse_upstream_line("data: [1,2]") is None
+
+
+@pytest.mark.parametrize("status,message", [(401, ""), (402, ""), (429, ""), (400, "context length exceeded"), (500, ""), (None, "")])
+def test_normalize_error_codes_are_whitelisted(status, message):
+    code, _ = normalize_error(status, message)
+    assert code in {"invalid_key", "insufficient_balance", "rate_limited", "context_length", "upstream_error"}

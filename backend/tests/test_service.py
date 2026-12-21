@@ -149,3 +149,16 @@ async def test_disconnect_with_reasoning_only_kept_and_immediately_removed_delet
 def test_upstream_status_error_carries_status_and_message():
     e = UpstreamStatusError(402, "Insufficient Balance")
     assert e.status == 402 and e.message == "Insufficient Balance"
+
+
+async def test_two_users_can_generate_concurrently(app_settings):
+    from app.chat.service import release_lock
+
+    cid_a, cid_b = "a" * 36, "b" * 36
+    await _seed(app_settings, key="sk-user-a-123456", cid=cid_a)
+    await _seed(app_settings, key="sk-user-b-123456", cid=cid_b)
+    first = await _prepare(app_settings, "sk-user-a-123456", cid_a, content="one")
+    second = await _prepare(app_settings, "sk-user-b-123456", cid_b, content="two")
+    assert first.user_id != second.user_id and second.user_message_id
+    release_lock(hash_key("sk-user-a-123456"))
+    release_lock(hash_key("sk-user-b-123456"))
