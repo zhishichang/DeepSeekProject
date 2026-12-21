@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils'
 import MessageItem from '../components/MessageItem.vue'
 import { insertCitationMarkers } from '../lib/citations'
 import type { Citation, Message, ToolEvent } from '../types'
+import type { LiveState } from '../stores/chat'
 
 const ann: Citation = { type: 'url_citation', url_citation: { url: 'https://a.com', title: 'A', start_index: 0, end_index: 2 } }
 
@@ -24,7 +25,7 @@ const assistantMsg = (over: Partial<Message> = {}): Message => ({
   ...over,
 })
 
-function mountItem(props: Partial<{ message: Message; isLastAssistant: boolean; streaming: boolean; live: unknown }> = {}) {
+function mountItem(props: Partial<{ message: Message; isLastAssistant: boolean; streaming: boolean; live: LiveState }> = {}) {
   return mount(MessageItem, {
     props: { message: assistantMsg(), isLastAssistant: false, streaming: false, ...props },
     global: { stubs: { MarkdownBody: { props: ['content'], template: '<div class="md">{{ content }}</div>' } } },
