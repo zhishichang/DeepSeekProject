@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { extractSources, insertCitationMarkers, sourceCounts } from '../lib/citations'
+import { eventsFromServerToolCalls, extractSources, flattenToolEvent, insertCitationMarkers, sourceCounts, toolEventsToServerToolCalls } from '../lib/citations'
 import type { Citation, ToolEvent } from '../types'
 
 function ann(start: number, end: number, url: string, title: string): Citation {
@@ -132,5 +132,48 @@ describe('extractSources / sourceCounts 对真实上游 server_tool_event 形状
 
   it('sourceCounts 统计嵌套在 call 对象里的 call_completed', () => {
     expect(sourceCounts([callStarted, callCompleted])).toEqual({ searches: 1, pages: 0 })
+  })
+})
+
+describe('citations 边界', () => {
+  it('flattenToolEvent 处理 null/undefined/扁平事件', () => {
+    expect(flattenToolEvent(null)).toBeNull()
+    expect(flattenToolEvent(undefined)).toBeNull()
+    const flat: ToolEvent = { type: 'call_started', step: 0, call: 0 }
+    expect(flattenToolEvent(flat)).toEqual(flat)
+  })
+
+  it('eventsFromServerToolCalls 还原嵌套 call 的 sources 与 page', () => {
+    const events = eventsFromServerToolCalls([
+      { index: 0, calls: [{ index: 0, status: 'completed', sources: [{ url: 'https://a.com', title: 'A' }], page: { url: 'https://b.com', title: 'B' } }] },
+    ])
+    expect(events).toHaveLength(1)
+    expect(events[0]).toMatchObject({
+      type: 'call_completed',
+      step: 0,
+      call: 0,
+      status: 'completed',
+      sources: [{ url: 'https://a.com', title: 'A' }],
+      page: { url: 'https://b.com', title: 'B' },
+    })
+  })
+
+  it('toolEventsToServerToolCalls 合并同 step 并保留字段', () => {
+    const steps = toolEventsToServerToolCalls([
+      { type: 'call_completed', step: 0, call: 0, status: 'completed', action: { type: 'search', queries: ['q'] }, sources: [{ url: 'https://a.com' }] },
+      { type: 'call_completed', step: 0, call: 1, page: { url: 'https://b.com', title: 'B' } },
+    ]) as { index: number; calls: Record<string, unknown>[] }[]
+    expect(steps).toHaveLength(1)
+    expect(steps[0].index).toBe(0)
+    expect(steps[0].calls).toHaveLength(2)
+    expect(steps[0].calls[0]).toMatchObject({ index: 0, status: 'completed', action: { type: 'search', queries: ['q'] }, sources: [{ url: 'https://a.com' }] })
+    expect(steps[0].calls[1].page).toEqual({ url: 'https://b.com', title: 'B' })
+  })
+
+  it('insertCitationMarkers 覆盖到末尾、无有效标注、url 缺失', () => {
+    expect(insertCitationMarkers('abc', [ann(0, 3, 'https://a.com', 'A')], []).text).toBe('abc[[cite:1]]')
+    expect(insertCitationMarkers('abc', [], []).text).toBe('abc')
+    const noUrl = { type: 'url_citation', url_citation: { url: '', title: 'X', start_index: 0, end_index: 1 } } as unknown as Citation
+    expect(insertCitationMarkers('abc', [noUrl], []).text).toBe('abc')
   })
 })
