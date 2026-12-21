@@ -60,6 +60,8 @@ jobs:
           tags: |
             ${{ secrets.ACR_REGISTRY }}/${{ secrets.ACR_NAMESPACE }}/deepseek-chat-backend:${{ github.sha }}
             ${{ secrets.ACR_REGISTRY }}/${{ secrets.ACR_NAMESPACE }}/deepseek-chat-backend:latest
+          provenance: false
+          sbom: false
           cache-from: type=gha,scope=backend
           cache-to: type=gha,scope=backend,mode=max
       - uses: docker/build-push-action@v6
@@ -70,6 +72,8 @@ jobs:
           tags: |
             ${{ secrets.ACR_REGISTRY }}/${{ secrets.ACR_NAMESPACE }}/deepseek-chat-web:${{ github.sha }}
             ${{ secrets.ACR_REGISTRY }}/${{ secrets.ACR_NAMESPACE }}/deepseek-chat-web:latest
+          provenance: false
+          sbom: false
           cache-from: type=gha,scope=frontend
           cache-to: type=gha,scope=frontend,mode=max
 

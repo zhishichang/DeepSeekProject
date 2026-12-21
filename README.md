@@ -118,6 +118,8 @@ docker compose exec web nginx -t
 | PR → `main` | `backend-test`（uv + pytest）、`frontend-test`（pnpm test/type-check/build） |
 | push `main` | 上面两个测试 → `build-push`（构建 `linux/amd64` 的 backend / web 镜像，tag 为提交 SHA + `latest`，推阿里云 ACR）→ `deploy`（scp `docker-compose.yml` 与 `deploy/remote-deploy.sh` 到 ECS，SSH 执行部署） |
 
+> 镜像构建显式关闭 `provenance`/`sbom` 证明清单（`provenance: false`、`sbom: false`），因为阿里云 ACR 个人版不接受 buildx 默认生成的 OCI 证明清单（`unknown manifest class for application/vnd.oci.empty.v1+json`）。
+
 `deploy` 在 ECS 部署目录执行 `remote-deploy.sh <SHA>`：从服务器 `.env` 读取 `ACR_REGISTRY`/`ACR_NAMESPACE` → `docker compose pull backend migrate web` → `docker compose up -d --no-build --remove-orphans`（compose 会等待 `migrate` 成功退出）→ 轮询 `http://127.0.0.1/api/health` 最多 120 秒 → 成功写 `.image_tag`；失败时若有上一个成功 tag 会自动用旧镜像重拉并重新部署，但最终仍以失败退出让 Actions 标红。脚本不修改 `.env`、不 `down`、不删数据卷。
 
 ### GitHub Secrets / Variables 清单

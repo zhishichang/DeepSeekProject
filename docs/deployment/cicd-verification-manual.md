@@ -423,6 +423,7 @@ curl -s http://<ECS_HOST>/api/health                                  # 应仍�
 |------|-------------|
 | `backend-test` 失败 | Actions 日志；本地复现 `cd backend && uv run pytest -q`。若因依赖下载慢（lockfile 指向清华镜像），可重跑 |
 | `build-push` 报 `unauthorized` / `denied` | 检查 `ACR_REGISTRY`/`ACR_USERNAME`/`ACR_PASSWORD`/`ACR_NAMESPACE`；ACR 仓库是否已建；`docker login` 是否过期 |
+| `build-push` 报 `denied: unknown manifest class for application/vnd.oci.empty.v1+json` | ACR 个人版不支持 buildx 默认附带的 provenance 证明清单；确认工作流两个 `docker/build-push-action` 步骤均有 `provenance: false` 与 `sbom: false`（当前版本已设置） |
 | `deploy` 报 `Permission denied (publickey)` | `ECS_SSH_KEY` 是否为完整私钥、公钥是否在 `~/.ssh/authorized_keys`、`ECS_USER` 是否正确 |
 | `deploy` 报 `Host key verification failed` | `ECS_SSH_KNOWN_HOSTS` 与当前主机指纹不符（换 IP/重装需重新 `ssh-keyscan -H`） |
 | `scp` 报路径错误 | `ECS_DEPLOY_DIR` 必须是绝对路径且存在、部署用户可写 |
