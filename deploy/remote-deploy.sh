@@ -2,6 +2,7 @@
 set -euo pipefail
 TAG="${1:?usage: remote-deploy.sh <image-tag>}"
 cd "$(dirname "$0")"
+if [ ! -f .env ]; then echo ".env missing in $(pwd)" >&2; exit 1; fi
 set -a; . ./.env; set +a
 : "${ACR_REGISTRY:?ACR_REGISTRY missing in .env}"
 : "${ACR_NAMESPACE:?ACR_NAMESPACE missing in .env}"
@@ -12,9 +13,11 @@ if [ -f .image_tag ]; then PREV_TAG="$(tr -d '[:space:]' < .image_tag)"; fi
 export BACKEND_IMAGE="$ACR_REGISTRY/$ACR_NAMESPACE/$BACKEND_REPO:$TAG"
 export WEB_IMAGE="$ACR_REGISTRY/$ACR_NAMESPACE/$WEB_REPO:$TAG"
 
+HEALTH_URL="http://127.0.0.1:${HTTP_PORT:-80}/api/health"
+
 health() {
   for _ in $(seq 1 24); do
-    if curl -fsS http://127.0.0.1/api/health >/dev/null 2>&1; then return 0; fi
+    if curl -fsS --connect-timeout 3 --max-time 5 "$HEALTH_URL" >/dev/null 2>&1; then return 0; fi
     sleep 5
   done
   return 1

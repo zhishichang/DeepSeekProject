@@ -144,7 +144,7 @@ docker compose exec web nginx -t
 4. 安全组放行 80 端口；确认服务器有 `curl`。
 5. 生成部署专用 SSH 密钥对（建议单独 ed25519），公钥写入部署用户的 `~/.ssh/authorized_keys`；在本地执行 `ssh-keyscan -H <ECS_HOST>` 将输出存入 `ECS_SSH_KNOWN_HOSTS`。
 6. 确认仓库 Settings → Actions → General 已启用 Actions。
-7. 首次流水线部署前可先手动在该目录执行一次 `docker compose up -d --build` 初始化数据卷（可选）。
+7. 不需要手动初始化：首次流水线部署时 `migrate` 会自动建表、数据卷 `mysql_data` 会自动创建。只有想先用本地代码跑一遍时才需要在服务器上 checkout 仓库后手动执行 `docker compose up -d --build`（该 `:local` 镜像不会记为回滚用的 `PREV_TAG`）。
 
 ### 触发、回滚与排障
 
@@ -152,5 +152,15 @@ docker compose exec web nginx -t
 - **回滚**：部署脚本在健康检查失败时自动切回 `.image_tag` 中记录的上一个 tag。注意回滚只恢复镜像，**不回退数据库迁移**（Alembic 只向前）；若旧镜像与已执行的新迁移不兼容，需人工处理。
 - **首次流水线部署**没有旧 tag，失败不会自动回滚，需按 `docker compose logs` 排查后手动处理。
 - 排障：`docker compose ps -a`、`docker compose logs -f backend web migrate`、`cat .image_tag`、`docker compose exec web nginx -t`。
+- **注意**：部署目录里手动执行 `docker compose pull/up/run` 时，镜像名默认是 `:local`；要操作流水线部署的镜像，请带上当前 tag：
+  ```bash
+  set -a; . ./.env; set +a
+  TAG=$(cat .image_tag)
+  export BACKEND_IMAGE="$ACR_REGISTRY/$ACR_NAMESPACE/deepseek-chat-backend:$TAG"
+  export WEB_IMAGE="$ACR_REGISTRY/$ACR_NAMESPACE/deepseek-chat-web:$TAG"
+  docker compose run --rm migrate   # 或 docker compose ps/logs 等
+  ```
+  或直接重跑 `bash remote-deploy.sh "$TAG"`。
+- 首次推送 `main` 时 GitHub 会自动创建 `production` 环境（未配置保护规则，不需要审批）。
+- 健康检查按部署目录 `.env` 中的 `HTTP_PORT`（默认 80）访问。
 - ACR 密码轮换后需更新 GitHub Secret，并在 ECS 上重新 `docker login`（`~/.docker/config.json` 里的旧凭据会失效）；`~/.docker/config.json` 权限应为 600。
-- 手动强制重跑迁移：`docker compose run --rm migrate`。
