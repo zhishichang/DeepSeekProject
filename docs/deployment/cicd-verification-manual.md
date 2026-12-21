@@ -13,6 +13,164 @@
 
 ---
 
+## 流程图
+
+### 图 1：总览（事件 → 工作流 → 环境）
+
+```mermaid
+flowchart LR
+    subgraph Dev [开发者]
+        A["向 dev 分支推送 / 更新 PR 2 dev→main"]
+        B["合并 PR 到 main"]
+    end
+
+    subgraph GH [GitHub 仓库 public]
+        T["事件：pull_request → main"]
+        P["事件：push → main<br/>（PR 合并后产生）"]
+        W1["CI/CD 工作流 .github/workflows/ci-cd.yml"]
+    end
+
+    subgraph Jobs [Jobs]
+        J1["backend-test<br/>uv sync --frozen && pytest"]
+        J2["frontend-test<br/>pnpm test / type-check / build"]
+        J3["build-push<br/>构建 backend + web 镜像<br/>推 ACR：tag=SHA 与 latest"]
+        J4["deploy<br/>scp 文件 → SSH docker login<br/>→ bash remote-deploy.sh SHA"]
+    end
+
+    subgraph Infra [阿里云]
+        ACR[("ACR 镜像仓库<br/>deepseek-chat-backend<br/>deepseek-chat-web")]
+        subgraph ECS [ECS /opt/deepseek-chat]
+            DC["docker compose pull / up -d"]
+            H{"健康检查<br/>/api/health"}
+            TAG[".image_tag 记录当前成功 tag"]
+            RB["回滚到上一成功 tag<br/>（不回退数据库迁移）"]
+        end
+        MYSQL[("MySQL 8 容器<br/>卷 mysql_data")]
+    end
+
+    A --> T
+    B --> P
+    T --> W1
+    P --> W1
+    W1 --> J1
+    W1 --> J2
+    J1 --> J3
+    J2 --> J3
+    J3 -->|推送镜像| ACR
+    J3 --> J4
+    J4 -->|拉取镜像| ACR
+    J4 --> DC
+    DC --> H
+    H -->|成功| TAG
+    H -->|失败且有旧 tag| RB
+    RB -.->|退出码 1| J4
+    DC --> MYSQL
+```
+
+> 图 1 中文字符仅作说明；`pull_request` 路径上 `build-push`/`deploy` 被 `if` 条件跳过（见「0. 先回答」与「5. 验证一」）。
+
+### 图 2：事件判定（触发与跳过）
+
+```mermaid
+flowchart TD
+    E{"触发事件？"}
+    E -->|"push 到 dev<br/>（或其它非 main 分支）"| N1["不触发任何工作流"]
+    E -->|"PR 指向 main<br/>（pull_request）"| PRJ["backend-test + frontend-test"]
+    E -->|"push 到 main<br/>（PR 合并后）"| MAIN["backend-test + frontend-test"]
+
+    PRJ --> OK1{"测试都通过？"}
+    OK1 -->|否| RED1["Actions 标红<br/>build-push / deploy 未运行"]
+    OK1 -->|是| SKIP["build-push 跳过<br/>deploy 跳过<br/>（if: event_name==push && ref==main 不成立）<br/>不推镜像、不连 ECS"]
+
+    MAIN --> OK2{"测试都通过？"}
+    OK2 -->|否| RED2["Actions 标红<br/>不构建、不部署"]
+    OK2 -->|是| BP["build-push"]
+    BP -->|推送成功| DP["deploy"]
+    BP -->|失败| RED3["Actions 标红<br/>deploy 未运行"]
+    DP -->|健康检查失败| RED4["Actions 标红<br/>（可能已自动回滚）"]
+    DP -->|成功| DONE["绿色：站点已更新"]
+```
+
+### 图 3：`build-push` 与 `deploy` 细节
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant GH as GitHub Actions (ubuntu-latest)
+    participant ACR as 阿里云 ACR
+    participant ECS as ECS /opt/deepseek-chat
+    participant C as 容器: mysql / migrate / backend / web
+
+    Note over GH: push 到 main，测试通过后开始
+    GH->>GH: docker/login-action 登录 ACR (secrets)
+    GH->>ACR: 推送 deepseek-chat-backend:SHA 标签与 latest（linux/amd64）
+    GH->>ACR: 推送 deepseek-chat-web:SHA 标签与 latest（linux/amd64）
+
+    Note over GH,ECS: deploy job（concurrency: production-deploy）
+    GH->>GH: 写入 SSH 私钥（600）与 known_hosts（600）
+    GH->>ECS: scp docker-compose.yml 与 deploy/remote-deploy.sh 到 ECS_DEPLOY_DIR
+    GH->>ECS: ssh docker login ACR_REGISTRY -u ACR_USERNAME --password-stdin（密码走 stdin）
+    GH->>ECS: ssh cd DIR 并 bash remote-deploy.sh SHA
+
+    Note over ECS: remote-deploy.sh 内部（见 图 4）
+    ECS->>ACR: docker compose pull backend migrate web
+    ECS->>C: docker compose up -d --no-build --remove-orphans
+    C-->>ECS: migrate 以 service_completed_successfully 退出后 backend/web 启动
+    ECS->>ECS: 轮询 http://127.0.0.1:80/api/health（按 .env 的 HTTP_PORT，24×5s）
+    alt 健康检查成功
+        ECS->>ECS: echo SHA > .image_tag
+        ECS-->>GH: exit 0（Actions 绿色）
+    else 失败
+        ECS-->>GH: exit 1（Actions 标红，脚本内部按 图 4 决定是否回滚）
+    end
+    GH->>GH: if always(): 删除 ~/.ssh/deploy_key
+```
+
+### 图 4：`deploy/remote-deploy.sh` 决策流程（ECS 上执行）
+
+```mermaid
+flowchart TD
+    S["bash remote-deploy.sh TAG"] --> ENV{"部署目录有 .env 吗？<br/>ACR_REGISTRY / ACR_NAMESPACE 是否非空？"}
+    ENV -->|否| E1["报错并 exit 1（不碰任何容器）"]
+    ENV -->|是| P{"PREV_TAG = .image_tag 内容<br/>（不存在则空）"}
+    P --> T["export BACKEND_IMAGE / WEB_IMAGE<br/>指向 :TAG"]
+    T --> PULL["docker compose pull backend migrate web"]
+    PULL -->|失败| FAIL
+    PULL --> UP["docker compose up -d --no-build --remove-orphans"]
+    UP -->|失败（含 migrate 失败）| FAIL
+    UP --> H{"健康检查通过？<br/>curl http://127.0.0.1:80/api/health<br/>（按 .env 的 HTTP_PORT）最多 24 次 × 5 秒"}
+    H -->|是| OK["echo TAG > .image_tag<br/>echo deployed TAG<br/>exit 0"]
+    H -->|否| FAIL["打印 deploy of TAG failed"]
+
+    FAIL --> HAS{"PREV_TAG 非空？"}
+    HAS -->|否（首次部署）| E2["无自动回滚<br/>exit 1"]
+    HAS -->|是| R["重新 export 旧 tag 的两个镜像变量"]
+    R --> RPULL["docker compose pull backend migrate web"]
+    RPULL -->|失败| RBAD["打印 rollback failed;<br/>manual action required"]
+    RPULL --> RUP["docker compose up -d --no-build --remove-orphans"]
+    RUP -->|失败| RBAD
+    RUP --> RH{"健康检查通过？"}
+    RH -->|是| ROK["打印 rolled back to PREV_TAG"]
+    RH -->|否| RBAD
+    ROK --> E3["exit 1（Actions 仍标红）"]
+    RBAD --> E3
+```
+
+> 图 4 要点：回滚只恢复镜像，**不回退数据库迁移**（Alembic 只向前）；若旧镜像与已执行的新迁移不兼容，回滚后的健康检查仍可能失败，此时日志出现 `rollback to <OLD_TAG> failed; manual action required`，需人工处理（见第 8 节）。
+
+### 图 5：容器启动依赖链（与流水线无关，供排障时参考）
+
+```mermaid
+flowchart LR
+    MY["mysql:8.0<br/>healthcheck mysqladmin ping"] --> MG["migrate<br/>alembic upgrade head<br/>service_completed_successfully"]
+    MG --> BE["backend<br/>uvicorn 单 worker<br/>expose 8000"]
+    BE --> WEB["web<br/>nginx:80 唯一对外端口"]
+    BE --> DB[("mysql 卷 mysql_data")]
+    WEB --> USER["浏览器访问 http://ECS公网IP"]
+```
+
+---
+
 ## 0. 先回答：现在推 dev / 建 PR 会不会自动触发流水线？
 
 **不会部署，只会跑测试。**
